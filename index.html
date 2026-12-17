@@ -176,6 +176,18 @@ textarea.in{resize:vertical;min-height:90px;line-height:1.65}
 .ed-body:empty:before{content:'เริ่มเขียนเรื่องราวของคุณที่นี่…';color:var(--faint)}
 .ed-foot{display:flex;gap:18px;padding:8px 32px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--muted);background:var(--surface);flex-wrap:wrap}
 .ed-foot .sp{flex:1}
+.gpill{display:inline-flex;align-items:center;gap:7px;cursor:pointer;border:0;background:none;color:inherit;font:inherit;padding:0}
+.gpill .gbar{width:78px;height:7px;border-radius:9px;background:var(--line2);overflow:hidden;display:inline-block}
+.gpill .gbar i{display:block;height:100%;background:var(--accent);border-radius:9px;transition:width .3s}
+.gpill.hit{color:var(--accent-2);font-weight:600}.gpill.hit .gbar i{background:var(--accent-2)}
+.gpill.set{color:var(--warm-ink);text-decoration:underline dotted}
+.ask-bg{z-index:90}.modal.ask{width:min(430px,100%);gap:10px}
+.ask-ico{width:46px;height:46px;border-radius:14px;background:var(--danger-soft);color:var(--danger);display:grid;place-items:center}
+.modal.ask h3{margin:0;font-size:18px;line-height:1.45}.modal.ask p{margin:0;line-height:1.6;font-size:14px}
+.btn.danger-solid{background:var(--danger);border-color:var(--danger);color:#fff}.btn.danger-solid:hover{filter:brightness(.92)}
+.wh-path{display:flex;gap:6px;align-items:center;background:var(--surface2);border:1px solid var(--line2);border-radius:9px;padding:6px 8px;font:12.5px/1.5 ui-monospace,Consolas,monospace;word-break:break-all}
+.wh-path code{flex:1}.wh-list{margin:4px 0 0;padding-left:20px;line-height:1.7;font-size:13.5px}
+.wh-box{border:1px solid var(--line2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .st-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
 .shell.focus .top,.shell.focus .nav,.shell.focus .list,.shell.focus .ref{display:none}
 .shell.focus .ed-paper{max-width:760px}
@@ -612,7 +624,7 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 <input type="file" id="imgIn" accept="image/*" class="hidden">
 <script>
 'use strict';
-const APP_NAME='Novelist Workshop';const APP_VERSION='1.7.0';
+const APP_NAME='Novelist Workshop';const APP_VERSION='1.8.0';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -764,7 +776,7 @@ function normalize(n){
  for(const k of ['chapters','characters','locations','glossary','boards','relations','timeline','ideas','threads'])if(!Array.isArray(n[k]))n[k]=[];
  n.folders=n.folders&&typeof n.folders==='object'?n.folders:{};for(const k of ['characters','locations','glossary'])n.folders[k]=Array.isArray(n.folders[k])?n.folders[k]:[];
  if(!okColor(n.color))n.color=COLORS[0];if(n.spine&&!okColor(n.spine))n.spine='';n.fileName=typeof n.fileName==='string'?n.fileName.slice(0,200):'';n.fileAuto=n.fileAuto!==false;n.fileSavedAt=+n.fileSavedAt||0;if(n.cover&&!okImg(n.cover))n.cover='';
- n.goal=+n.goal||0;const tg=n.target||{};n.target={words:+tg.words||0,date:/^\d{4}-\d\d-\d\d$/.test(tg.date||'')?tg.date:''};
+ n.goal=+n.goal||0;n.gs=n.gs&&typeof n.gs==='object'?{day:String(n.gs.day||''),half:String(n.gs.half||''),total:+n.gs.total||0}:{};const tg=n.target||{};n.target={words:+tg.words||0,date:/^\d{4}-\d\d-\d\d$/.test(tg.date||'')?tg.date:''};
  n.characters.forEach(c=>{if(!okColor(c.color))c.color=COLORS[0];if(c.img&&!okImg(c.img))c.img='';c.gallery=(Array.isArray(c.gallery)?c.gallery:[]).filter(okImg)});
  n.locations.forEach(l=>{if(l.img&&!okImg(l.img))l.img='';l.gallery=(Array.isArray(l.gallery)?l.gallery:[]).filter(okImg)});
  n.maps=(Array.isArray(n.maps)?n.maps:[]).filter(m=>m&&okImg(m.img)&&ID_RE.test(String(m.id))).map(m=>({id:m.id,name:String(m.name||'แผนที่'),img:m.img,pins:(Array.isArray(m.pins)?m.pins:[]).filter(q=>q&&ID_RE.test(String(q.id))&&ID_RE.test(String(q.loc))).map(q=>({id:q.id,loc:q.loc,x:Math.min(1,Math.max(0,+q.x||0)),y:Math.min(1,Math.max(0,+q.y||0))}))}));
@@ -940,7 +952,7 @@ function guideNovel(){
 }
 function guideIn(){return db.novels.find(x=>x.guide)}
 function openGuide(){let n=guideIn();if(!n){n=guideNovel();db.novels.push(n);db.settings.guide=GUIDE_VER;save()}closeModal();S.nid=n.id;S.sec='chapters';S.sel={chapters:n.chapters[0].id};S.bid=null;render()}
-function resetGuide(){if(!confirm('คืนค่าคู่มือเป็นฉบับเดิม?\nเล่มคู่มือที่แก้ไว้จะย้ายไปถังขยะ (กู้คืนได้ภายใน 30 วัน) นิยายเรื่องอื่นไม่ถูกแตะ'))return;
+async function resetGuide(){if(!await askDel('คืนค่าคู่มือเป็นฉบับเดิม?','เล่มคู่มือที่แก้ไว้จะย้ายไปถังขยะ (กู้คืนได้ภายใน 30 วัน) นิยายเรื่องอื่นไม่ถูกแตะ','คืนค่าคู่มือ'))return;
  for(const o of db.novels.filter(x=>x.guide)){trashPut('novel',o,{})}db.novels=db.novels.filter(x=>!x.guide);const n=guideNovel();db.novels.push(n);db.settings.guide=GUIDE_VER;save();toast('คืนค่าคู่มือแล้ว');openGuide()}
 
 /* ---------- state ---------- */
@@ -983,6 +995,52 @@ function updateChapterWords(n,ch,words){
 }
 function streak(n){let s=0;const d=new Date();if(!(n.log[dkey(d)]>0))d.setDate(d.getDate()-1);while(n.log[dkey(d)]>0){s++;d.setDate(d.getDate()-1)}return s}
 
+/* ---------- 1.8.0: where is my data (settings tab) ---------- */
+function envInfo(){const ua=navigator.userAgent,desk=!!window.nwDesktop,app=!desk&&((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true);
+ const br=desk?'desktop':/Edg\//.test(ua)?'edge':/OPR\//.test(ua)?'opera':/Firefox\//.test(ua)?'firefox':/Chrome\//.test(ua)?'chrome':/Safari\//.test(ua)?'safari':'other';
+ const win=/Windows/.test(ua);return {desk,app,br,win}}
+async function whereHtml(){const E=envInfo(),o=location;let est='';
+ try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();est=`${(e.usage/1048576).toFixed(1)} MB`}}catch(e){}
+ const BRN={edge:'Microsoft Edge',chrome:'Google Chrome',opera:'Opera',firefox:'Firefox',safari:'Safari',other:'เบราว์เซอร์นี้',desktop:'โปรแกรมเดสก์ท็อป'}[E.br];
+ const mode=E.desk?'เวอร์ชันเดสก์ท็อป (Windows)':E.app?`แอปที่ติดตั้งจาก ${BRN}`:`แท็บเว็บใน ${BRN}`;
+ const org=`${o.protocol.replace(':','')}_${o.hostname}_${o.port||0}`;
+ let deskPath='';if(E.desk){try{deskPath=await window.nwDesktop.dataPath()}catch(e){}}
+ const base=E.desk?(deskPath||'%APPDATA%\\Novelist Workshop'):E.br==='edge'?'%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default':E.br==='chrome'?'%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default':E.br==='opera'?'%APPDATA%\\Opera Software\\Opera Stable\\Default':'';
+ const pth=(label,p,note)=>`<div><div style="font-size:13px;margin-bottom:3px"><b>${label}</b>${note?` <span class="muted">— ${note}</span>`:''}</div><div class="wh-path"><code>${esc(p)}</code><button class="icon-btn" style="width:28px;height:28px" data-s="copy" data-v="${esc(p)}" title="คัดลอกตำแหน่ง">${ic('copy',14)}</button></div></div>`;
+ let paths='';
+ if(base&&(E.win||E.desk)){paths=pth('ฐานข้อมูลงานเขียน (IndexedDB)',`${base}\\IndexedDB\\${org}.indexeddb.leveldb`,'นิยายทุกเรื่อง การตั้งค่า และถังขยะ')+pth('ค่าการใช้งานเล็ก ๆ (localStorage)',`${base}\\Local Storage\\leveldb`)+(E.desk?'':pth('ตัวโปรแกรม ฟอนต์ และพจนานุกรม (Cache Storage)',`${base}\\Service Worker\\CacheStorage`,'ทำให้ใช้ออฟไลน์ได้'));
+  if(!E.desk)paths+=`<div class="muted" style="font-size:12.5px;line-height:1.6">“Default” คือโปรไฟล์แรกของ ${BRN} ถ้าใช้หลายโปรไฟล์ อาจเป็น “Profile 1”, “Profile 2” … · ไฟล์เหล่านี้เป็นฐานข้อมูลของเบราว์เซอร์ เปิดอ่านตรง ๆ ไม่ได้ และไม่ควรแก้หรือลบเอง ถ้าต้องการไฟล์ที่เปิดอ่านหรือย้ายเครื่องได้ ให้ใช้ปุ่มสำรองด้านล่าง</div>`}
+ else paths=`<div class="muted" style="font-size:13.5px;line-height:1.6">${BRN} เก็บข้อมูลของเว็บไซต์นี้ไว้ในโฟลเดอร์โปรไฟล์ของเบราว์เซอร์ในเครื่องนี้ (ตำแหน่งต่างกันตามระบบปฏิบัติการ) · ระบบจัดเก็บ: ${ST.mode==='idb'?'IndexedDB':'localStorage'}</div>`;
+ const files=db.novels.filter(n=>n.fileName).map(n=>`<li><b>${esc(n.title||'ไม่มีชื่อ')}</b> → ${esc(n.fileName)}${n.fileAuto?' <span class="muted">(บันทึกอัตโนมัติ)</span>':''}</li>`).join('');
+ return `<div class="field"><label>ตอนนี้คุณเปิดใช้งานแบบ</label><div class="kv"><span>รูปแบบ</span><b>${mode}</b></div>${E.desk?'':`<div class="kv"><span>ที่อยู่เว็บไซต์</span><b>${esc(o.origin+o.pathname)}</b></div>`}${est?`<div class="kv"><span>พื้นที่ที่ใช้อยู่</span><b>${est}</b></div>`:''}<div class="kv"><span>งานในเครื่องนี้</span><b>${num(db.novels.filter(n=>!n.guide).length)} เรื่อง (ไม่นับคู่มือ)</b></div></div>
+ <div class="wh-box"><b>${ic('folder',15)} 1. ข้อมูลที่บันทึกอัตโนมัติ อยู่ที่นี่ในเครื่อง</b>${paths}
+  ${E.desk?`<button class="btn sm" data-s="openData" style="align-self:flex-start">${ic('folder',14)} เปิดโฟลเดอร์ข้อมูลของโปรแกรม</button>`:''}</div>
+ <div class="wh-box"><b>${ic('save',15)} 2. ไฟล์ที่คุณบันทึกเอง (เลือกโฟลเดอร์ได้เอง)</b>
+  <ul class="wh-list"><li><b>ไฟล์นิยาย .inkfold</b> — 1 เรื่อง 1 ไฟล์ อยู่ในโฟลเดอร์ที่คุณเลือกตอน “บันทึกเป็น…”${files?`<ul class="wh-list">${files}</ul>`:' <span class="muted">(ยังไม่มีเรื่องที่ผูกไฟล์)</span>'}</li>
+  <li><b>ไฟล์สำรองทั้งคลัง .json</b> — ${FS.handle?`บันทึกอัตโนมัติลงไฟล์ “${esc(FS.name||'')}”`:'กด “สำรองทั้งคลัง” แล้วไฟล์จะไปที่โฟลเดอร์ดาวน์โหลด (Downloads) หรือโฟลเดอร์ที่เลือก'} · สำรองล่าสุด ${db.settings.lastBackup?fmtDT(db.settings.lastBackup):'ยังไม่เคย'}</li>
+  <li><b>ไฟล์ที่ส่งออก</b> (.docx .pdf .epub .md .txt) — ไปที่โฟลเดอร์ดาวน์โหลด หรือโฟลเดอร์ที่เลือก</li></ul>
+  <div class="muted" style="font-size:12.5px">ด้วยเหตุผลด้านความปลอดภัย ${E.desk?'โปรแกรม':'เบราว์เซอร์'}แสดงได้เฉพาะชื่อไฟล์ ${E.desk?'':'ไม่บอกโฟลเดอร์เต็ม'}</div></div>
+ <div class="wh-box"><b>${ic('users',15)} 3. โปรแกรมรู้ได้อย่างไรว่าเป็นคุณ</b>
+  <div style="font-size:13.5px;line-height:1.7">ไม่มีบัญชีหรือรหัสผ่าน และไม่มีเซิร์ฟเวอร์ ข้อมูลผูกกับ <b>เครื่องนี้</b> ตามสิ่งต่อไปนี้รวมกัน:</div>
+  <ul class="wh-list">${E.desk?`<li>บัญชีผู้ใช้ Windows ที่ล็อกอินอยู่ (โฟลเดอร์ AppData ของแต่ละคนแยกกัน)</li><li>ตัวโปรแกรม Novelist Workshop ที่ติดตั้งในเครื่อง</li>`:`<li>ที่อยู่เว็บไซต์ <b>${esc(o.host)}</b> (เว็บอื่นอ่านข้อมูลนี้ไม่ได้)</li><li>เบราว์เซอร์ <b>${BRN}</b> และโปรไฟล์ของเบราว์เซอร์ที่ใช้อยู่</li><li>บัญชีผู้ใช้ Windows ที่ล็อกอินอยู่</li>`}</ul>
+  <div class="muted" style="font-size:12.5px;line-height:1.6">${E.desk?'เปิดโปรแกรมด้วยบัญชี Windows เดิม จะเห็นงานเดิมเสมอ':'เปิดเว็บเดิมด้วยเบราว์เซอร์และโปรไฟล์เดิม จะเห็นงานเดิมเสมอ ทั้งแบบแท็บเว็บและแบบแอปที่ติดตั้ง (ใช้ข้อมูลชุดเดียวกัน) · ถ้าเปลี่ยนเบราว์เซอร์ เปลี่ยนเครื่อง หรือใช้โหมดไม่ระบุตัวตน จะไม่เห็นงานเดิม ต้องย้ายด้วยไฟล์ .inkfold หรือไฟล์สำรอง .json'} · เวอร์ชันเว็บกับเวอร์ชันเดสก์ท็อปเก็บข้อมูลแยกกัน</div></div>
+ <div class="wh-box"><b>${ic('check',15)} 4. ข้อมูลเก่ายังอยู่ไหม</b>
+  <ul class="wh-list"><li><b>อยู่</b> — ปิดโปรแกรม ปิดเครื่อง ตัดเน็ต หรืออัปเดตโปรแกรมเป็นเวอร์ชันใหม่</li>
+  ${E.desk?`<li><b>อยู่</b> — ถอนการติดตั้งโปรแกรมเดสก์ท็อป (โฟลเดอร์ AppData ไม่ถูกลบ) ติดตั้งใหม่ก็เห็นงานเดิม</li><li><b>หาย</b> — ลบโฟลเดอร์ข้อมูลของโปรแกรมเอง หรือเปลี่ยนเครื่อง/บัญชี Windows</li>`
+   :`<li><b>หาย</b> — ล้างข้อมูลเบราว์เซอร์แบบ “คุกกี้และข้อมูลเว็บไซต์” · ลบโปรไฟล์เบราว์เซอร์ · ถอนแอปแล้วเลือก “ล้างข้อมูลด้วย”</li><li><b>มองไม่เห็น</b> — เปิดด้วยเบราว์เซอร์อื่น โปรไฟล์อื่น เครื่องอื่น หรือโหมดไม่ระบุตัวตน (ข้อมูลยังอยู่ที่เดิม)</li>
+   <li>ป้องกันเบราว์เซอร์ลบข้อมูลเองเมื่อพื้นที่เต็ม: <b>${ST.persisted?'เปิดแล้ว':'ยังไม่ได้รับอนุญาต (ติดตั้งเป็นแอปจะช่วยได้)'}</b></li>`}</ul>
+  <div style="font-size:13.5px"><b>วิธีที่ปลอดภัยที่สุด:</b> บันทึกแต่ละเรื่องเป็นไฟล์ .inkfold หรือตั้ง “สำรองทั้งคลังลงไฟล์อัตโนมัติ” ไว้ในโฟลเดอร์ OneDrive / Google Drive</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm primary" data-s="backup">${ic('down',14)} สำรองทั้งคลังตอนนี้</button>${window.showSaveFilePicker&&!FS.handle?`<button class="btn sm" data-s="link">${ic('save',14)} ตั้งสำรองลงไฟล์อัตโนมัติ</button>`:''}</div></div>`}
+
+/* ---------- 1.8.0: ask before every delete ---------- */
+function askDel(title,detail,okLabel){return new Promise(res=>{const prev=document.activeElement;const w=document.createElement('div');w.className='modal-bg ask-bg';
+ w.innerHTML=`<div class="card modal ask" role="alertdialog" aria-modal="true" aria-labelledby="askT" aria-describedby="askD"><div class="ask-ico">${ic('trash',22)}</div><h3 id="askT">${esc(title)}</h3>${detail?`<p class="muted" id="askD">${esc(detail)}</p>`:''}<div class="modal-f"><span class="grow"></span><button class="btn" data-a="0">ยกเลิก</button><button class="btn danger-solid" data-a="1">${esc(okLabel||'ลบ')}</button></div></div>`;
+ const kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done(false)}else if(e.key==='Tab'){const bs=[...w.querySelectorAll('button')];const i=bs.indexOf(document.activeElement);e.preventDefault();bs[(i+(e.shiftKey?-1:1)+bs.length)%bs.length].focus()}};
+ function done(v){w.remove();window.removeEventListener('keydown',kd,true);if(prev&&prev.focus&&document.contains(prev))prev.focus();res(v)}
+ window.addEventListener('keydown',kd,true);w.addEventListener('mousedown',e=>{if(e.target===w)done(false)});
+ w.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)done(b.dataset.a==='1')});
+ document.body.appendChild(w);setTimeout(()=>{const c=w.querySelector('[data-a="0"]');if(c)c.focus()},30)})}
+const AFTER_TRASH=`กู้คืนได้จากถังขยะภายใน 30 วัน`;
 /* ---------- trash ---------- */
 function trashPut(kind,item,o={}){const t={id:uid(),kind,item,nid:o.nid||'',index:o.index??-1,extra:o.extra||null,at:Date.now()};db.trash.unshift(t);return t}
 function trashRestore(id){
@@ -1154,7 +1212,7 @@ function secChapters(){
   <button class="tb" data-act="importDoc" title="นำเข้าไฟล์ Word (.docx) / .txt / .md ลงในนิยาย">${ic('up',16)}</button>
   <button class="tb" data-act="printChapter" title="พิมพ์บทนี้">${ic('print',16)}</button><span class="sep"></span><button class="tb ${P.typewriter?'on':''}" data-act="toggleTW" title="Typewriter Scrolling — บรรทัดที่พิมพ์อยู่กลางจอเสมอ">${ic('tw',16)}</button><button class="tb tb-txt" data-act="webCopy" title="คัดลอกตอนนี้สำหรับวางลงเว็บนิยาย">${ic('copy',15)} เว็บนิยาย</button></div>`}
  <div class="ed-scroll ${P.typewriter?'tw':''}"><div class="ed-paper" style="max-width:${P.edWidth}px"><div id="editor" class="ed-body ${font==='sans'?'sans':''} ${P.indent?'indent':''}" contenteditable="true" spellcheck="${P.spell?'true':'false'}" style="font-size:${fs}px;line-height:${P.edLine};${edFontCss(font)}" role="textbox" aria-multiline="true" aria-label="เนื้อหาบท"></div></div></div>
- <div class="ed-foot"><span id="wc">0 คำ</span><span id="cc">0 ตัวอักษร</span><span id="rt"></span><span class="sp"></span><span>พิมพ์ชื่อ 2 ตัวอักษรแรก แล้วกด <b>Tab</b> เพื่อเติมชื่อ</span></div></div>
+ <div class="ed-foot"><span id="wc">0 คำ</span><span id="cc">0 ตัวอักษร</span><span id="rt"></span><span class="sp"></span><button type="button" class="gpill" id="goalPill" data-act="editNovel" data-id=""></button><span>พิมพ์ชื่อ 2 ตัวอักษรแรก แล้วกด <b>Tab</b> เพื่อเติมชื่อ</span></div></div>
  ${S.refOpen?renderRef():''}</div>`;
 }
 const REFTABS=[['notes','โน้ตบท'],['find','ค้นหา'],['review','คำซ้ำ'],['spell','คำผิด'],['characters','ตัวละคร'],['locations','สถานที่'],['glossary','คำศัพท์']];
@@ -1230,10 +1288,21 @@ function commitEditor(){
  const html=ed.innerHTML;if(html===c.html){setSaved(false);return}
  const last=(c.snaps||[]).filter(s=>!s.label).pop();
  if(c.html&&(!last||Date.now()-last.t>SNAP_EVERY))addSnap(c,'');
- c.html=html;updateChapterWords(n,c,countWords(htmlToText(c.html)));touch(n);save();updateWC();
+ c.html=html;updateChapterWords(n,c,countWords(htmlToText(c.html)));goalCheck(n);touch(n);save();updateWC();
  const li=$(`[data-li="${c.id}"] .li-w`);if(li)li.textContent=num(c.words)+' คำ';
 }
-function updateWC(){const c=curChapter();if(!c)return;const ed=$('#editor');const txt=ed?htmlToText(ed.innerHTML):'';
+function todayWords(n){const d=today();return n.base&&n.base.date===d?(n.log[d]||0):0}
+function goalPill(liveDelta){const el=$('#goalPill'),n=N();if(!el||!n)return;const g=+n.goal||0,tw=(n.target||{}).words||0,td=Math.max(0,todayWords(n)+(liveDelta||0)),tot=Math.max(0,totalWords(n)+(liveDelta||0));
+ el.dataset.id=n.id;el.classList.toggle('hit',!!g&&td>=g);el.classList.toggle('set',!g&&!tw);
+ if(!g&&!tw){el.innerHTML=`${ic('clock',14)} ตั้งเป้าหมายคำต่อวัน`;el.title='ตั้งเป้ารายวันและเป้าทั้งเรื่อง';return}
+ const parts=[];if(g){const p=Math.min(100,Math.round(td/g*100));parts.push(`<span class="gbar"><i style="width:${p}%"></i></span><span>${td>=g?'✓ ถึงเป้าวันนี้แล้ว ':'วันนี้ '}<b>${num(td)}</b> / ${num(g)} คำ${td<g?` · เหลือ ${num(g-td)}`:''}</span>`)}else parts.push(`<span>วันนี้ <b>${num(td)}</b> คำ</span>`);
+ if(tw){const p=Math.min(100,Math.round(tot/tw*100));let per='';const dt=(n.target||{}).date;if(dt&&tot<tw){const dl=Math.ceil((new Date(dt+'T23:59:59')-new Date())/864e5);per=dl>0?` · ต้องเขียน ${num(Math.ceil((tw-tot)/dl))} คำ/วัน`:' · เลยกำหนดแล้ว'}parts.push(`<span>ทั้งเรื่อง ${p}%${per}</span>`)}
+ el.innerHTML=parts.join('<span style="opacity:.45">·</span>');el.title='คลิกเพื่อแก้เป้าหมาย'}
+function goalCheck(n){const g=+n.goal||0,tw=(n.target||{}).words||0,d=today(),td=todayWords(n);n.gs=n.gs||{};
+ if(g&&td>=g&&n.gs.day!==d){n.gs.day=d;n.gs.half=d;toast(`🎉 ถึงเป้าวันนี้แล้ว! เขียนได้ ${num(td)} คำ จากเป้า ${num(g)} คำ`);sfx('cover')}
+ else if(g>=200&&td>=g/2&&td<g&&n.gs.half!==d){n.gs.half=d;toast(`ครึ่งทางแล้ว — วันนี้ ${num(td)} / ${num(g)} คำ เหลืออีก ${num(g-td)} คำ`)}
+ if(tw&&totalWords(n)>=tw&&n.gs.total!==tw){n.gs.total=tw;toast(`🏆 ถึงเป้าหมายทั้งเรื่องแล้ว ${num(totalWords(n))} คำ!`);sfx('cover')}}
+function updateWC(){const c=curChapter();if(!c)return;const ed=$('#editor');const txt=ed?htmlToText(ed.innerHTML):'';goalPill(countWords(txt)-(c.words||0));
  $('#wc').textContent=num(countWords(txt))+' คำ';$('#cc').textContent=num(txt.replace(/\s/g,'').length)+' ตัวอักษร';const rt=$('#rt');if(rt)rt.textContent='อ่านประมาณ '+Math.max(1,Math.round(countWords(txt)/200))+' นาที'}
 
 /* ---------- autocomplete ---------- */
@@ -1593,9 +1662,11 @@ function novelModal(n){const isNew=!n;n=n||{title:'',genre:'',synopsis:'',color:
  bg=>{$('#mC',bg).addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;$$('#mC button',bg).forEach(x=>x.classList.toggle('on',x===b))});
   $('#mCovUp',bg).addEventListener('click',async()=>{const u=await pickImage(900);if(u){cover=u;$('#mCov',bg).innerHTML=prev();$('#mCovX',bg).classList.remove('hidden')}});
   $('#mCovTpl',bg).addEventListener('click',()=>coverPicker($('#mT',bg).value.trim()||'ชื่อเรื่อง',$('#mG',bg).value.trim(),u=>{cover=u;$('#mCov',bg).innerHTML=prev();$('#mCovX',bg).classList.remove('hidden')}));
-  $('#mCovX',bg).addEventListener('click',()=>{cover='';$('#mCov',bg).innerHTML=prev();$('#mCovX',bg).classList.add('hidden')});
-  const d=$('#mDel',bg);if(d)d.addEventListener('click',()=>{closeModal();delNovel(n.id)})})}
-function delNovel(id){const i=db.novels.findIndex(x=>x.id===id);if(i<0)return;const [n]=db.novels.splice(i,1);if(S.nid===id)S.nid=null;softDelete('novel',n,{});render()}
+  $('#mCovX',bg).addEventListener('click',()=>askDel('ลบรูปปก?','รูปปกจะถูกนำออกเมื่อกด “บันทึก”','ลบรูปปก').then(ok=>{if(!ok)return;cover='';$('#mCov',bg).innerHTML=prev();$('#mCovX',bg).classList.add('hidden')}));
+  const d=$('#mDel',bg);if(d)d.addEventListener('click',()=>delNovel(n.id,true))})}
+async function delNovel(id,fromModal){const nv=db.novels.find(x=>x.id===id);if(!nv)return;
+ if(!await askDel(`ย้ายนิยาย “${nv.title||'ไม่มีชื่อ'}” ไปถังขยะ?`,`ทั้งเรื่อง ${num(nv.chapters.length)} บท · ${num(totalWords(nv))} คำ พร้อมตัวละคร สถานที่ และข้อมูลอื่นของเรื่องนี้ · ${AFTER_TRASH}`,'ย้ายไปถังขยะ'))return;
+ if(fromModal)closeModal();const i=db.novels.findIndex(x=>x.id===id);if(i<0)return;const [n]=db.novels.splice(i,1);if(S.nid===id)S.nid=null;softDelete('novel',n,{});render()}
 function promptModal(title,label,val,onOk,extra){modal(`${mHead(title)}<div class="field"><label for="pV">${label}</label><input class="in" id="pV" value="${esc(val||'')}"></div><div class="modal-f">${extra?`<button class="btn danger" id="pX">${ic('trash',15)} ${extra.label}</button>`:''}<span class="grow"></span><button class="btn" data-m="close">ยกเลิก</button><button class="btn primary" data-m="save">ตกลง</button></div>`,
  bg=>{const v=$('#pV',bg).value.trim();if(!v)return false;onOk(v)},bg=>{const x=$('#pX',bg);if(x)x.addEventListener('click',()=>{closeModal();extra.fn()})})}
 function linkModal(kind,obj,onDelete,isNew){const opts=kind==='flow'?FLOW:REL;let st=kind==='flow'?obj.style:obj.type;const n=N();
@@ -1610,7 +1681,7 @@ function linkModal(kind,obj,onDelete,isNew){const opts=kind==='flow'?FLOW:REL;le
  bg=>{if(!isNew)pushHist();obj.label=$('#lL',bg).value.trim();if(kind==='flow')obj.style=st;else{obj.type=st;obj.mutual=$('#lMut',bg).checked}touch();save();drawLinks()},
  bg=>{const pick=o=>{st=o.dataset.k;$$('#lO .opt',bg).forEach(x=>{x.classList.toggle('on',x===o);x.setAttribute('aria-checked',x===o)})};
   $('#lO',bg).addEventListener('click',e=>{const o=e.target.closest('[data-k]');if(o)pick(o)});$('#lO',bg).addEventListener('keydown',e=>{const o=e.target.closest('[data-k]');if(o&&(e.key===' '||e.key==='Enter')){e.preventDefault();e.stopPropagation();pick(o)}});
-  $('#lD',bg).addEventListener('click',()=>{pushHist();onDelete();closeModal();touch();save();drawLinks()});
+  $('#lD',bg).addEventListener('click',()=>askDel(kind==='flow'?'ลบเส้นเชื่อมนี้?':'ลบความสัมพันธ์นี้?','กด Ctrl+Z บนกระดานเพื่อย้อนกลับได้').then(ok=>{if(!ok)return;pushHist();onDelete();closeModal();touch();save();drawLinks()}));
   const sw=$('#lSwap',bg);if(sw){sw.addEventListener('click',()=>{if(!isNew)pushHist();[obj.a,obj.b]=[obj.b,obj.a];$('#lDir',bg).innerHTML=dirHtml();touch();save();drawLinks()});$('#lMut',bg).addEventListener('change',e=>$('#lArr',bg).textContent=e.target.checked?'↔':'→')}})}
 function pickModal(sec){const n=N(),list=n[sec],lab={characters:'ตัวละคร',locations:'สถานที่',chapters:'บท'}[sec];
  if(!list.length){toast(`ยังไม่มี${lab}ในเรื่องนี้`);return}
@@ -1622,7 +1693,7 @@ function charLookModal(){const x=curEnt('characters');
  <div class="modal-f"><span class="grow"></span><button class="btn primary" data-m="close">เสร็จ</button></div>`,null,
  bg=>{const upd=()=>{$('#clPrev',bg).innerHTML=avatar(x,84);$('#clX',bg).classList.toggle('hidden',!x.img);touch();save()};
   $('#clC',bg).addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;x.color=b.dataset.c;$$('#clC button',bg).forEach(z=>z.classList.toggle('on',z===b));upd()});
-  $('#clUp',bg).addEventListener('click',async()=>{const u=await pickImage(320);if(u){x.img=u;upd()}});$('#clX',bg).addEventListener('click',()=>{x.img='';upd()})},{onClose:()=>rerenderMain()})}
+  $('#clUp',bg).addEventListener('click',async()=>{const u=await pickImage(320);if(u){x.img=u;upd()}});$('#clX',bg).addEventListener('click',()=>askDel('ลบรูปตัวละคร?','ระบบจะใช้สีประจำตัวแทนรูป','ลบรูป').then(ok=>{if(ok){x.img='';upd()}}))},{onClose:()=>rerenderMain()})}
 function historyModal(){commitEditor();const n=N(),c=curChapter();let sel=-1;
  const snaps=()=>[...(c.snaps||[])].map((s,i)=>({...s,i})).reverse();
  const listHtml=()=>`<div class="li ${sel===-1?'on':''}" data-h="-1" tabindex="0" role="button"><div class="li-name">ฉบับปัจจุบัน</div><div class="li-sub">${num(c.words)} คำ</div></div>`+snaps().map(s=>`<div class="li ${sel===s.i?'on':''}" data-h="${s.i}" tabindex="0" role="button"><div class="li-name">${fmtDT(s.t)}</div><div class="li-sub">${num(s.words)} คำ${s.label?' · '+esc(s.label):' · บันทึกอัตโนมัติ'}</div></div>`).join('');
@@ -1644,10 +1715,10 @@ function trashModal(nid){
  bg=>{const ref=()=>{$('#trL',bg).innerHTML=rows();labelButtons(bg)};
   $('#trL',bg).addEventListener('click',e=>{const r=e.target.closest('[data-tr]'),x=e.target.closest('[data-tx]');
    if(r){if(trashRestore(r.dataset.tr)){save();toast('กู้คืนแล้ว');ref()}}
-   if(x){if(!confirm('ลบรายการนี้ถาวร? กู้คืนไม่ได้อีก'))return;db.trash=db.trash.filter(t=>t.id!==x.dataset.tx);save();ref()}});
-  $('#trEmpty',bg).addEventListener('click',()=>{const ids=new Set(items().map(t=>t.id));if(!ids.size)return;if(!confirm(`ลบ ${ids.size} รายการในถังขยะถาวร? กู้คืนไม่ได้อีก`))return;db.trash=db.trash.filter(t=>!ids.has(t.id));save();ref()})},
+   if(x){const id=x.dataset.tx;askDel('ลบรายการนี้ถาวร?','ลบออกจากถังขยะแล้วจะกู้คืนไม่ได้อีก','ลบถาวร').then(ok=>{if(!ok)return;db.trash=db.trash.filter(t=>t.id!==id);save();ref()})}});
+  $('#trEmpty',bg).addEventListener('click',()=>{const ids=new Set(items().map(t=>t.id));if(!ids.size)return;askDel(`ลบ ${ids.size} รายการในถังขยะถาวร?`,'ลบแล้วจะกู้คืนไม่ได้อีก','ลบถาวรทั้งหมด').then(ok=>{if(!ok)return;db.trash=db.trash.filter(t=>!ids.has(t.id));save();ref()})})},
  {onClose:()=>render()})}
-const SETTABS=[['look','หน้าตา','image'],['write','การเขียน','edit'],['motion','อนิเมชันและเสียง','book'],['data','ข้อมูลและการสำรอง','save'],['about','เกี่ยวกับ','bulb']];
+const SETTABS=[['look','หน้าตา','image'],['write','การเขียน','edit'],['motion','อนิเมชันและเสียง','book'],['data','ข้อมูลและการสำรอง','save'],['where','ข้อมูลอยู่ที่ไหน','folder'],['about','เกี่ยวกับ','bulb']];
 let setTab='look';
 async function settingsModal(tab){
  if(tab)setTab=tab;const t=setTab;
@@ -1681,17 +1752,19 @@ async function settingsModal(tab){
   ${ck('pageSound','เสียงพลิกหน้าเบา ๆ ตอนเปลี่ยนบท','')}
   ${rng('volume','ระดับเสียง',0,100,5,P.volume,'p','%')}<button class="btn sm" data-s="testSound" style="align-self:flex-start">🔊 ลองฟังเสียง</button>`;
  if(t==='data'){let est='';try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();est=`${(e.usage/1048576).toFixed(1)} MB จากที่ใช้ได้ประมาณ ${(e.quota/1073741824).toFixed(1)} GB`}}catch(e){}
+  const whereBtn=`<button class="btn sm" data-s="where" style="align-self:flex-start">${ic('folder',14)} ดูว่าข้อมูลเก็บอยู่ที่ไหนในเครื่อง</button>`;
   const fsRow=!window.showSaveFilePicker?`<div class="muted" style="font-size:13.5px">เบราว์เซอร์นี้ยังไม่รองรับการบันทึกลงไฟล์อัตโนมัติ (ใช้ได้ใน Chrome และ Edge บนคอมพิวเตอร์) — ใช้ปุ่ม “สำรองทั้งคลัง” แทน</div>`
    :FS.handle?`<div class="kv"><span>ไฟล์ที่เชื่อมไว้</span><b>${esc(FS.name||'ไฟล์สำรอง')}</b></div><div class="kv"><span>สถานะ</span><b style="color:${FS.ok?'var(--accent-2)':'var(--warm-ink)'}">${FS.ok?'กำลังบันทึกอัตโนมัติ':'หยุดชั่วคราว — ต้องยืนยันสิทธิ์'}</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${FS.ok?'':`<button class="btn primary sm" data-s="regrant">เปิดอีกครั้ง</button>`}<button class="btn sm" data-s="link">เปลี่ยนไฟล์</button><button class="btn sm danger" data-s="unlink">ยกเลิกการเชื่อม</button></div>`
    :`<div class="muted" style="font-size:13.5px">เลือกไฟล์หนึ่งไฟล์ (เช่นในโฟลเดอร์ OneDrive / Google Drive) แล้วระบบจะบันทึกงานทั้งหมดลงไฟล์นั้นให้อัตโนมัติทุกครั้งที่แก้ไข</div><button class="btn primary sm" data-s="link" style="align-self:flex-start">${ic('save',14)} เลือกไฟล์สำหรับบันทึกอัตโนมัติ</button>`;
   body=`<div class="field"><label>ที่เก็บข้อมูลในเบราว์เซอร์</label><div class="kv"><span>ระบบจัดเก็บ</span><b>${ST.mode==='idb'?'IndexedDB (จุได้มาก)':'localStorage (จำกัด ~5 MB)'}</b></div>
   <div class="kv"><span>ป้องกันเบราว์เซอร์ลบข้อมูลเอง</span><b>${ST.persisted?'เปิดแล้ว':'ยังไม่ได้รับอนุญาต'}</b></div>${est?`<div class="kv"><span>พื้นที่ที่ใช้</span><b>${est}</b></div>`:''}
-  <div class="kv"><span>สำรองล่าสุด</span><b>${db.settings.lastBackup?fmtDT(db.settings.lastBackup):'ยังไม่เคย'}</b></div></div>
+  <div class="kv"><span>สำรองล่าสุด</span><b>${db.settings.lastBackup?fmtDT(db.settings.lastBackup):'ยังไม่เคย'}</b></div>${whereBtn}</div>
   <div class="field"><label>ไฟล์นิยาย (.inkfold) แบบ Word</label><div class="muted" style="font-size:13px;line-height:1.6">แต่ละเรื่องบันทึกเป็นไฟล์ของตัวเองได้: เมนู “ไฟล์” → บันทึกเป็น… (Ctrl+Shift+S) · เปิดไฟล์ด้วย Ctrl+O · บันทึกด้วย Ctrl+S · เปิด/ปิดบันทึกอัตโนมัติได้ที่สวิตช์ข้างชื่อไฟล์ด้านบน${HAS_FS?'':'<br><b>เบราว์เซอร์นี้เซฟทับไฟล์เดิมไม่ได้</b> — “บันทึก” จะดาวน์โหลดไฟล์ใหม่แทน ใช้ Chrome หรือ Edge บนคอมพิวเตอร์เพื่อบันทึกแบบ Word'}</div></div>
  <div class="field"><label>สำรองทั้งคลังลงไฟล์อัตโนมัติ (.json รวมทุกเรื่อง)</label>${fsRow}</div>
   <div class="field"><label for="remindSel">เตือนให้สำรองข้อมูลเมื่อไม่ได้สำรองเกิน</label><select id="remindSel" class="in" style="max-width:220px">${[[3,'3 วัน'],[7,'7 วัน'],[14,'14 วัน'],[30,'30 วัน'],[0,'ไม่ต้องเตือน']].map(([v,l])=>`<option value="${v}" ${+P.remindDays===v?'selected':''}>${l}</option>`).join('')}</select></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-s="backup">${ic('down',14)} สำรองทั้งคลัง</button><button class="btn sm" data-s="import">${ic('up',14)} นำเข้า</button><button class="btn sm" data-s="trash">${ic('trash',14)} ถังขยะ</button></div>`}
+ if(t==='where')body=await whereHtml();
  if(t==='about')body=`<div style="display:flex;gap:16px;align-items:center"><img src="icons/icon-192.png" width="64" height="64" alt="" style="border-radius:14px"><div><div class="brand-name" style="font-size:30px;color:var(--accent-2)">Novelist Workshop</div><div class="muted" style="font-size:12.5px">NW · เดิมชื่อ Inkfold</div><div class="muted">เวอร์ชัน ${APP_VERSION} · โต๊ะเขียนนิยายของคุณ</div></div></div>
   <p style="margin:0;line-height:1.7">งานเขียนทั้งหมดเก็บอยู่ในเครื่องของคุณเท่านั้น ไม่มีการส่งเนื้อหาหรือข้อมูลการใช้งานไปที่ใด ใช้งานออฟไลน์ได้ และนำเข้าไฟล์สำรองจาก “โต๊ะนักเขียน” ได้</p>
   <div class="field" style="margin:0"><label>คู่มือการใช้งาน</label><div class="muted" style="font-size:13px;line-height:1.6;margin-bottom:8px">เล่ม “คู่มือ · ดาบแห่งสายลม” อธิบายทุกระบบพร้อมข้อมูลตัวอย่างให้ลอง แก้หรือลบได้ตามสบาย ถ้าลองจนเละ กดคืนค่าเพื่อได้ฉบับเดิม (ฉบับที่แก้ไว้ย้ายไปถังขยะ)</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm primary" data-s="guide">${ic('book',14)} เปิดคู่มือ</button><button class="btn sm" data-s="guideReset">คืนค่าคู่มือ</button></div></div>
@@ -1704,7 +1777,7 @@ async function settingsModal(tab){
   bg.addEventListener('change',e=>{if(e.target.id==='remindSel'){P.remindDays=+e.target.value;savePrefs();refreshBanner()}if(e.target.id==='setFont'){db.settings.edFont=e.target.value;save();applyPref('edFont')}});
   bg.addEventListener('click',e=>{const b=e.target.closest('[data-stab],[data-pv],[data-theme-set],[data-font-set],[data-s],[data-fdel]');if(!b)return;
    if(b.dataset.stab)return settingsModal(b.dataset.stab);
-   if(b.dataset.fdel){delFont(b.dataset.fdel).then(()=>settingsModal());return}
+   if(b.dataset.fdel){const id=b.dataset.fdel;askDel('ลบฟอนต์ที่นำเข้านี้?','ถ้ากำลังใช้เป็นฟอนต์หน้าเขียน ระบบจะเปลี่ยนกลับเป็นฟอนต์เริ่มต้น').then(ok=>{if(ok)delFont(id).then(()=>settingsModal())});return}
    if(b.dataset.pv){P[b.dataset.pv]=b.dataset.v;savePrefs();applyPref(b.dataset.pv);return settingsModal()}
    if(b.dataset.themeSet){const v=b.dataset.themeSet;db.settings.theme=v;document.documentElement.dataset.theme=v;save();$$('.themes button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));return settingsModal()}
    if(b.dataset.fontSet){db.settings.edFont=b.dataset.fontSet;save();applyPref('edFont');return settingsModal()}
@@ -1713,7 +1786,10 @@ async function settingsModal(tab){
    if(a==='guide'){openGuide();return}if(a==='guideReset'){closeModal();resetGuide();return}
    if(a==='replay'){closeModal();if(!P.anim){P.anim=true;savePrefs();applyPref('anim')}playLaunch()}
    if(a==='testSound'){const pv=P.sound;P.sound=true;sfx('cover');setTimeout(()=>{sfx('page');P.sound=pv},380)}
-   if(a==='link')linkBackupFile();if(a==='regrant')regrantBackup();if(a==='unlink')unlinkBackup();
+   if(a==='openData'&&window.nwDesktop){window.nwDesktop.openDataFolder();return}
+   if(a==='where')return settingsModal('where');
+   if(a==='copy'){const v=b.dataset.v;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('คัดลอกตำแหน่งแล้ว — วางในช่องที่อยู่ของ File Explorer ได้เลย'),()=>prompt('คัดลอกตำแหน่งนี้',v));return}
+   if(a==='link')linkBackupFile();if(a==='regrant')regrantBackup();if(a==='unlink')askDel('ยกเลิกการเชื่อมไฟล์สำรองอัตโนมัติ?','ไฟล์เดิมในเครื่องยังอยู่ แต่ระบบจะหยุดบันทึกลงไฟล์นั้น','ยกเลิกการเชื่อม').then(ok=>{if(ok)unlinkBackup()});
    if(a==='backup')A.backupAll();if(a==='import'){closeModal();A.importJson()}if(a==='trash'){closeModal();trashModal('')}
    if(a==='reset'){if(!confirm('คืนค่าการตั้งค่าทั้งหมดเป็นค่าเริ่มต้น? (งานเขียนไม่หาย)'))return;Object.assign(P,PREF_DEFAULT);savePrefs();db.settings.edSize=18;db.settings.edFont='serif';save();applyPref('anim');applyPref('iconStyle');settingsModal();toast('คืนค่าการตั้งค่าเริ่มต้นแล้ว')}
   });
@@ -1765,7 +1841,7 @@ const A={
  addScene:el=>{const c=N().chapters.find(x=>x.id===el.dataset.cid);if(!c)return;const l=scenesOf(c).slice();l.push({id:uid(),html:'<div><br></div>',meta:{}});addSnap(c,'ก่อนเพิ่มฉาก');assembleScenes(c,l);touch();save();rerenderMain();toast('เพิ่มฉากท้ายบทแล้ว')},
  locView:el=>{S.locView=el.dataset.v||(S.locView==='map'?'info':'map');S.pinMode=false;rerenderMain()},
  mapAdd:async()=>{const u=await pickImage(2400);if(!u)return;promptModal('ตั้งชื่อแผนที่','ชื่อแผนที่ (เช่น แผนที่โลก, เมืองหลวง)','แผนที่โลก',v=>{const n=N();n.maps=n.maps||[];const m={id:uid(),name:v,img:u,pins:[]};n.maps.push(m);S.mapId=m.id;S.locView='map';touch();save();rerenderMain()})},
- mapRename:()=>{const m=curMap(),n=N();if(!m)return;promptModal('เปลี่ยนชื่อแผนที่','ชื่อแผนที่',m.name,v=>{m.name=v;save();rerenderMain()},{label:'ลบแผนที่',fn:()=>{if(!confirm(`ลบแผนที่ “${m.name}” และหมุดทั้งหมด?`))return;n.maps=n.maps.filter(x=>x!==m);S.mapId=null;touch();save();rerenderMain()}})},
+ mapRename:()=>{const m=curMap(),n=N();if(!m)return;promptModal('เปลี่ยนชื่อแผนที่','ชื่อแผนที่',m.name,v=>{m.name=v;save();rerenderMain()},{label:'ลบแผนที่',fn:()=>askDel(`ลบแผนที่ “${m.name}”?`,`ภาพแผนที่และหมุดทั้งหมด ${num(m.pins.length)} หมุดจะถูกลบ กู้คืนไม่ได้ (ข้อมูลสถานที่ยังอยู่ครบ)`).then(ok=>{if(!ok)return;n.maps=n.maps.filter(x=>x!==m);S.mapId=null;touch();save();rerenderMain()})})},
  pinMode:()=>{S.pinMode=!S.pinMode;rerenderMain()},
  mapZoom:el=>{S.mapZ=Math.min(3,Math.max(.5,(S.mapZ||1)*(+el.dataset.v>0?1.25:.8)));rerenderMain()},
  galAdd:async()=>{const sec=S.sec,x=curEnt(sec);if(!x)return;const files=await pickFiles('image/*');if(!files.length)return;x.gallery=x.gallery||[];let k=0;for(const f of files){if(!/^image\//.test(f.type))continue;try{x.gallery.push(await readImage(f,1600));k++}catch(e){}}if(!x.img&&x.gallery[0])x.img=x.gallery[0];touch();save();rerenderMain();toast(`เพิ่มรูป ${k} รูปแล้ว`)},
@@ -1788,7 +1864,7 @@ const A={
  mood:el=>{const n=N(),d=today();n.journal[d]=n.journal[d]||{};n.journal[d].mood=n.journal[d].mood===el.dataset.v?'':el.dataset.v;save();$$('.moods button').forEach(b=>{b.classList.toggle('on',b.dataset.v===n.journal[d].mood);b.setAttribute('aria-pressed',b.dataset.v===n.journal[d].mood)})},
  addChapter:()=>{commitEditor();const n=N(),c={id:uid(),title:`บทที่ ${n.chapters.length+1}`,html:'',status:'draft',words:0,summary:'',pov:'',chars:[],locs:[],notes:'',snaps:[]};n.chapters.push(c);S.sel.chapters=c.id;S.sec='chapters';touch(n);save();rerenderMain();setTimeout(()=>{const t=$('.ed-title');if(t){t.focus();t.select()}},30)},
  selChapter:el=>{commitEditor();if(S.sel.chapters!==el.dataset.id&&P.pageSound)sfx('soft');S.sel.chapters=el.dataset.id;rerenderMain()},
- delChapter:()=>{commitEditor();const n=N(),c=curChapter();if(!c)return;const i=n.chapters.indexOf(c);n.chapters.splice(i,1);S.sel.chapters=null;touch(n);softDelete('chapters',c,{nid:n.id,index:i});rerenderMain()},
+ delChapter:()=>{commitEditor();const n=N(),c=curChapter();if(!c)return;askDel(`ย้ายบท “${c.title||'ไม่มีชื่อ'}” ไปถังขยะ?`,`บทนี้มี ${num(c.words||0)} คำ · ${AFTER_TRASH}`,'ย้ายไปถังขยะ').then(ok=>{if(!ok)return;const i=n.chapters.indexOf(c);if(i<0)return;n.chapters.splice(i,1);S.sel.chapters=null;touch(n);softDelete('chapters',c,{nid:n.id,index:i});rerenderMain()})},
  moveCh:el=>{commitEditor();const n=N(),c=curChapter(),i=n.chapters.indexOf(c),j=i+ +el.dataset.v;if(j<0||j>=n.chapters.length)return;n.chapters.splice(i,1);n.chapters.splice(j,0,c);touch(n);save();S.keepFocus=true;rerenderMain()},
  history:()=>historyModal(),
  toggleRef:()=>{commitEditor();S.refOpen=!S.refOpen;S.keepFocus=true;rerenderMain()},
@@ -1806,32 +1882,34 @@ const A={
  spellFix:el=>{const w=el.dataset.v,m=MISSPELL.find(x=>x[0]===w);if(m)spFix([m])},
  spellFixAll:()=>spFix(MISSPELL),
  spellAdd:el=>spDictEdit(el.dataset.v,true),
- spellDel:el=>spDictEdit(el.dataset.v,false),
+ spellDel:el=>{const v=el.dataset.v;askDel(`นำคำ “${v}” ออกจากพจนานุกรมของเรื่อง?`,'ระบบจะกลับมาแจ้งคำนี้ว่าอาจสะกดผิดอีกครั้ง','นำออก').then(ok=>{if(ok)spDictEdit(v,false)})},
  findName:el=>{let v=el.dataset.v;if(el.dataset.eid){const n=N();const e=[...n.characters,...n.locations,...n.glossary].find(o=>o.id===el.dataset.eid);if(e&&e.name)v=e.name.trim()}S.find.q=v;S.find.r=v;S.find.scope='all';S.find.data=false;if(el.dataset.cid)jumpTo(el.dataset.cid,0);else{const n=N();S.sec='chapters';S.refOpen=true;S.refTab='find';S.focusFind=true;S.keepFocus=true;if(!S.sel.chapters&&n.chapters[0])S.sel.chapters=n.chapters[0].id;rerenderMain()}},
  focus:()=>{commitEditor();S.focus=!S.focus;render();if(S.focus)toast('โหมดโฟกัส — กด Esc เพื่อออก')},
  edSize:el=>{db.settings.edSize=Math.min(30,Math.max(13,(db.settings.edSize||18)+ +el.dataset.v));save();$('#editor').style.fontSize=db.settings.edSize+'px';$('#fsz').textContent=db.settings.edSize+'px'},
  insSep:()=>{const ed=$('#editor');ed.focus();document.execCommand('insertHTML',false,'<div style="text-align:center">✻ ✻ ✻</div><div><br></div>')},
  addEnt:()=>{const sec=S.sec,n=N(),f=S.folder[sec];const x={id:uid(),name:ENT[sec].newName,folder:f&&f!=='all'&&f!=='none'?f:'',...ENT[sec].mk()};n[sec].unshift(x);S.sel[sec]=x.id;S.tag[sec]='';touch(n);save();rerenderMain();setTimeout(()=>{const t=$('.ent-name');t.focus();t.select()},30)},
  selEnt:el=>{S.sel[S.sec]=el.dataset.id;rerenderMain()},
- delEnt:()=>{const sec=S.sec,n=N(),x=curEnt(sec);if(!x)return;const i=n[sec].indexOf(x);n[sec].splice(i,1);let extra=null;
+ delEnt:()=>{const sec=S.sec,n=N(),x=curEnt(sec);if(!x)return;askDel(`ย้าย${TRASH_KIND[sec]} “${x.name||'ไม่มีชื่อ'}” ไปถังขยะ?`,(sec==='characters'?'เส้นความสัมพันธ์ของตัวละครนี้จะถูกนำออกด้วย · ':'')+AFTER_TRASH,'ย้ายไปถังขยะ').then(ok=>{if(!ok)return;const i=n[sec].indexOf(x);if(i<0)return;n[sec].splice(i,1);let extra=null;
   if(sec==='characters'){extra={relations:n.relations.filter(r=>r.a===x.id||r.b===x.id),pos:n.relPos[x.id]};n.relations=n.relations.filter(r=>r.a!==x.id&&r.b!==x.id);delete n.relPos[x.id]}
-  S.sel[sec]=null;touch(n);softDelete(sec,x,{nid:n.id,index:i,extra});rerenderMain()},
+  S.sel[sec]=null;touch(n);softDelete(sec,x,{nid:n.id,index:i,extra});rerenderMain()})},
  folder:el=>{S.folder[S.sec]=el.dataset.v;rerenderMain()},
  tagF:el=>{S.tag[S.sec]=S.tag[S.sec]===el.dataset.v?'':el.dataset.v;rerenderMain()},
  addFolder:()=>promptModal('สร้างโฟลเดอร์','ชื่อโฟลเดอร์','',v=>{const f={id:uid(),name:v};N().folders[S.sec].push(f);S.folder[S.sec]=f.id;save();rerenderMain()}),
  charLook:()=>charLookModal(),
  gKind:el=>{const x=curEnt('glossary'),k=el.dataset.v;if(x.kind===k)return;const empty=(x.fields||[]).every(f=>!f.text);x.kind=k;if(empty)x.fields=GKIND[k].fields.map(l=>({label:l,text:''}));touch();save();rerenderMain()},
  addGField:()=>{const x=curEnt('glossary');x.fields.push({label:'หัวข้อใหม่',text:''});save();rerenderMain();const ins=$$('.fb-h input');const l=ins[ins.length-1];if(l){l.focus();l.select()}},
- delGField:el=>{const x=curEnt('glossary'),i=+el.dataset.i,f=x.fields[i];x.fields.splice(i,1);save();rerenderMain();if(f&&f.text)toast('ลบหัวข้อแล้ว',{label:'เลิกทำ',fn:()=>{x.fields.splice(i,0,f);save();rerenderMain()}})},
+ delGField:el=>{const x=curEnt('glossary'),i=+el.dataset.i,f=x.fields[i];if(!f)return;askDel(`ลบหัวข้อ “${f.label||'ไม่มีชื่อ'}”?`,'เนื้อหาในหัวข้อนี้จะถูกลบด้วย (กด “เลิกทำ” ได้ทันทีหลังลบ)').then(ok=>{if(!ok)return;const j=x.fields.indexOf(f);if(j<0)return;x.fields.splice(j,1);save();rerenderMain();if(f&&f.text)toast('ลบหัวข้อแล้ว',{label:'เลิกทำ',fn:()=>{x.fields.splice(j,0,f);save();rerenderMain()}})})},
  addIdea:()=>{const i=$('#ideaIn');if(!i.value.trim())return i.focus();N().ideas.unshift({id:uid(),text:i.value.trim(),done:false});touch();save();rerenderMain();$('#ideaIn').focus()},
  addThread:()=>{N().threads.unshift({id:uid(),title:'',status:'open',planted:'',resolved:'',notes:''});save();rerenderMain();$('.thread input').focus()},
- delItem:el=>{const n=N(),c=el.dataset.coll,i=n[c].findIndex(x=>x.id===el.dataset.id);if(i<0)return;const [x]=n[c].splice(i,1);touch(n);softDelete(c,x,{nid:n.id,index:i});rerenderMain()},
+ delItem:el=>{const n=N(),c=el.dataset.coll,id=el.dataset.id,it=n[c].find(x=>x.id===id);if(!it)return;const nm=String(it.title||it.text||'').trim().slice(0,40);
+  askDel(`ย้าย${TRASH_KIND[c]}${nm?` “${nm}”`:'นี้'} ไปถังขยะ?`,AFTER_TRASH,'ย้ายไปถังขยะ').then(ok=>{if(!ok)return;const i=n[c].findIndex(x=>x.id===id);if(i<0)return;const [x]=n[c].splice(i,1);touch(n);softDelete(c,x,{nid:n.id,index:i});rerenderMain()})},
  bmode:el=>{S.bmode=el.dataset.v;S.linkFrom=S.relFrom=null;rerenderMain()},
  addBoard:()=>promptModal('สร้างกระดานใหม่','ชื่อกระดาน (เช่น องก์ 1, ผังตระกูลตัวร้าย)','',v=>{const b={id:uid(),name:v,cards:[],links:[]};N().boards.push(b);S.bid=b.id;save();rerenderMain()}),
- renameBoard:()=>{const b=board(),n=N();promptModal('เปลี่ยนชื่อกระดาน','ชื่อกระดาน',b.name,v=>{b.name=v;save();rerenderMain()},n.boards.length>1?{label:'ลบกระดาน',fn:()=>{n.boards=n.boards.filter(x=>x!==b);S.bid=null;softDelete('board',b,{nid:n.id});rerenderMain()}}:null)},
+ renameBoard:()=>{const b=board(),n=N();promptModal('เปลี่ยนชื่อกระดาน','ชื่อกระดาน',b.name,v=>{b.name=v;save();rerenderMain()},n.boards.length>1?{label:'ลบกระดาน',fn:()=>askDel(`ย้ายกระดาน “${b.name}” ไปถังขยะ?`,`การ์ด ${num(b.cards.length)} ใบบนกระดานนี้จะย้ายไปด้วย · ${AFTER_TRASH}`,'ย้ายไปถังขยะ').then(ok=>{if(!ok)return;n.boards=n.boards.filter(x=>x!==b);S.bid=null;softDelete('board',b,{nid:n.id});rerenderMain()})}:null)},
  addCard:el=>{pushHist();const t=el.dataset.v,pos=canvasCenter();const c=t==='scene'?{id:uid(),type:'scene',title:'ฉากใหม่',goal:'',conflict:'',outcome:'',...pos}:{id:uid(),type:'note',title:'',text:'',...pos};board().cards.push(c);touch();save();rerenderMain();const i=$(`[data-id="${c.id}"] input.ct`);if(i){i.focus();i.select()}},
  addRefCard:el=>pickModal(el.dataset.v),
- delCard:el=>{pushHist();const b=board(),id=el.dataset.id;b.cards=b.cards.filter(c=>c.id!==id);b.links=b.links.filter(l=>l.from!==id&&l.to!==id);touch();save();rerenderMain();toast('ลบการ์ดแล้ว',{label:'เลิกทำ',fn:undoBoard})},
+ delCard:el=>{const b=board(),id=el.dataset.id,cd=b.cards.find(c=>c.id===id);if(!cd)return;const nm=String(cd.title||cd.text||'').trim().slice(0,40);
+  askDel(`ลบการ์ด${nm?` “${nm}”`:'นี้'}?`,'เส้นเชื่อมของการ์ดนี้จะถูกลบด้วย (กด “เลิกทำ” หรือ Ctrl+Z ได้ทันทีหลังลบ)').then(ok=>{if(!ok)return;pushHist();b.cards=b.cards.filter(c=>c.id!==id);b.links=b.links.filter(l=>l.from!==id&&l.to!==id);touch();save();rerenderMain();toast('ลบการ์ดแล้ว',{label:'เลิกทำ',fn:undoBoard})})},
  nextScene:el=>{pushHist();const b=board(),src=b.cards.find(c=>c.id===el.dataset.id);const c={id:uid(),type:'scene',title:'ฉากถัดไป',goal:src.outcome||'',conflict:'',outcome:'',x:src.x+320,y:(src.y+(Math.random()*40-20))|0};b.cards.push(c);b.links.push({id:uid(),from:src.id,to:c.id,style:'cause',label:''});touch();save();rerenderMain();const i=$(`[data-id="${c.id}"] input.ct`);if(i){i.focus();i.select()}},
  linkStart:el=>{S.linkFrom=S.linkFrom===el.dataset.id?null:el.dataset.id;rerenderMain()},
  relStart:el=>{S.relFrom=S.relFrom===el.dataset.id?null:el.dataset.id;rerenderMain()},
@@ -2149,7 +2227,7 @@ function mountMap(){const ms=$('#mapSel');if(ms)ms.addEventListener('change',()=
  stage.addEventListener('click',e=>{if(!S.pinMode||e.target.closest('.map-pin'))return;const r=stage.getBoundingClientRect();pickLocForPin(m,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)})}
 function pinMenu(el,q){const n=N(),l=n.locations.find(x=>x.id===q.loc);
  pop(el,`<div class="ph">${l?esc(l.type||'สถานที่'):''}</div><div style="padding:2px 8px 8px;max-width:260px"><b style="font-family:var(--serif)">${esc(l?l.name:'(สถานที่ถูกลบ)')}</b>${l&&l.description?`<div class="muted" style="font-size:12.5px;margin-top:4px;white-space:normal">${esc(l.description.slice(0,140))}</div>`:''}</div>${l?`<button class="pi" data-pick="open">${ic('pin',14)} เปิดข้อมูลสถานที่</button>`:''}<button class="pi" data-pick="del">${ic('trash',14)} ลบหมุดนี้</button>`,
- v=>{const m=curMap();if(v==='open'&&l){S.locView='info';S.sel.locations=l.id;rerenderMain()}if(v==='del'){m.pins=m.pins.filter(x=>x!==q);touch();save();rerenderMain()}})}
+ v=>{const m=curMap();if(v==='open'&&l){S.locView='info';S.sel.locations=l.id;rerenderMain()}if(v==='del'){askDel(`ลบหมุด${l?` “${l.name}”`:'นี้'}ออกจากแผนที่?`,'ลบเฉพาะหมุด ข้อมูลสถานที่ยังอยู่ครบ').then(ok=>{if(!ok)return;m.pins=m.pins.filter(x=>x!==q);touch();save();rerenderMain()})}})}
 function pickLocForPin(m,x,y){const n=N();
  modal(`${mHead('ปักหมุดสถานที่')}<div class="pick">${n.locations.map(l=>`<div class="li" data-ploc="${l.id}" tabindex="0" role="button"><div class="li-name">${esc(l.name)}</div><div class="li-sub">${esc(l.type||'')}</div></div>`).join('')||'<div class="muted" style="font-size:13px">ยังไม่มีสถานที่ — สร้างใหม่ด้านล่างได้เลย</div>'}</div>
  <div class="field"><label for="newLoc">หรือสร้างสถานที่ใหม่</label><div style="display:flex;gap:8px"><input class="in" id="newLoc" placeholder="ชื่อสถานที่"><button class="btn primary" id="newLocBtn">สร้างและปักหมุด</button></div></div>`,null,
@@ -2165,7 +2243,7 @@ function galleryModal(i){const sec=S.sec,x=curEnt(sec);if(!x)return;let k=i;cons
  const body=()=>`<div class="gal-big"><img src="${g()[k]}" alt=""></div><div class="modal-f"><span class="muted" style="font-size:13px">${k+1} / ${g().length}${x.img===g()[k]?' · รูปหลัก':''}</span><span class="grow"></span><button class="btn sm" data-g="prev" ${g().length<2?'disabled':''} title="รูปก่อนหน้า">‹</button><button class="btn sm" data-g="next" ${g().length<2?'disabled':''} title="รูปถัดไป">›</button><button class="btn sm" data-g="main" ${x.img===g()[k]?'disabled':''}>ตั้งเป็นรูปหลัก</button><button class="btn sm danger" data-g="del">ลบรูป</button><button class="btn primary sm" data-m="close">ปิด</button></div>`;
  modal(`${mHead(esc(x.name)+' — ภาพประกอบ')}<div id="galBody">${body()}</div>`,null,bg=>bg.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const a=b.dataset.g;
   if(a==='prev')k=(k-1+g().length)%g().length;if(a==='next')k=(k+1)%g().length;if(a==='main'){x.img=g()[k];touch();save()}
-  if(a==='del'){const [u]=x.gallery.splice(k,1);if(x.img===u)x.img=x.gallery[0]||'';touch();save();if(!g().length){closeModal();return}k=Math.min(k,g().length-1)}
+  if(a==='del'){askDel('ลบรูปนี้?','รูปนี้จะถูกนำออกจากภาพประกอบ กู้คืนไม่ได้').then(ok=>{if(!ok)return;const [u]=x.gallery.splice(k,1);if(x.img===u)x.img=x.gallery[0]||'';touch();save();if(!g().length){closeModal();return}k=Math.min(k,g().length-1);$('#galBody',bg).innerHTML=body()});return}
   $('#galBody',bg).innerHTML=body()}),{wide:true,onClose:()=>rerenderMain()})}
 
 /* ---------- 1.2: Word-like editing tools ---------- */
