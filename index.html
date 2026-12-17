@@ -629,7 +629,7 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 <input type="file" id="imgIn" accept="image/*" class="hidden">
 <script>
 'use strict';
-const APP_NAME='Novelist Workshop';const APP_VERSION='1.10.1';
+const APP_NAME='Novelist Workshop';const APP_VERSION='1.10.2';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1049,7 +1049,13 @@ function guideNovel(){
  try{const cv=(typeof COVERS!=='undefined')&&(COVERS.find(x=>x.id==='fantasy')||COVERS[0]);if(cv)n.cover=drawCover(cv,'ดาบแห่งสายลม','คู่มือ Novelist Workshop')||''}catch(e){}
  return n;
 }
-const SAMPLE_VER=2;
+const SAMPLE_VER=3;
+const SAMPLE_PINS=[['ร้านหนังสือเอลวูด',.72,.72],['สถานีลอนดอนบริดจ์',.56,.565],['โรงเรียนแร็กเกดถนนมินต์',.235,.715],['สะพานลอนดอน',.517,.3]];
+const SAMPLE_MAP_NAME='เซาท์วาร์ก 1872 (ภาพวาด)';
+function sampleMapOf(n,img){return {id:uid(),name:SAMPLE_MAP_NAME,img,pins:SAMPLE_PINS.map(([nm,x,y])=>{const l=n.locations.find(v=>v.name===nm);return l?{id:uid(),loc:l.id,x,y}:null}).filter(Boolean)}}
+async function sampleArt(n){const l=n.locations.find(v=>v.name==='ร้านหนังสือเอลวูด');const shop=await sampleImg('sample/shop-elwood.jpg');
+ if(l&&shop&&okImg(shop)){const g=l.gallery||[];if(!l.img||(g.length===1&&g[0]===l.img)){l.img=shop;l.gallery=[shop,...g]}}
+ if(!(n.maps||[]).some(m=>m.name===SAMPLE_MAP_NAME)){const im=await sampleImg('sample/map-southwark-illustrated.jpg');if(im&&okImg(im))n.maps=[sampleMapOf(n,im),...(n.maps||[])]}}
 const SAMPLE_PORTRAITS={'โธมัส เอลวูด':'thomas','อาร์เธอร์ เอลวูด':'arthur','เอเลนอร์ แฟร์ลีย์':'eleanor','โอลลี่':'ollie'};
 async function samplePortraits(n){for(const c of n.characters){const k=SAMPLE_PORTRAITS[c.name];if(!k||c.img)continue;const u=await sampleImg(`sample/portrait-${k}.jpg`);if(u&&okImg(u)){c.img=u;c.gallery=[u,...(c.gallery||[])]}}}
 /* 1.10.0: เล่มตัวอย่าง "ร้านหนังสือข้างทางรถไฟ" — ติดมากับโปรแกรมเหมือนเล่มคู่มือ ใช้ทุกระบบ ภาพประกอบอยู่ในโฟลเดอร์ sample/ (สาธารณสมบัติ) */
@@ -1093,7 +1099,7 @@ async function sampleNovel(){
  n.characters=[c1,c2,c3,c4,c5];await samplePortraits(n);
  const L=(o)=>Object.assign({id:uid(),name:'',type:'',region:'',tags:'',atmosphere:'',description:'',notes:'',folder:fPl.id},o);
  const l1=L({name:'ร้านหนังสือเอลวูด',type:'ร้านหนังสือ',region:'ซุ้มโค้งที่ 14 ใต้ทางรถไฟ ถนนทูลีย์',tags:'ฉากหลัก',atmosphere:'มืด เย็น กลิ่นกระดาษเก่ากับขี้ผึ้งเทียน รถไฟวิ่งผ่านเหนือเพดานโค้งทุกไม่กี่นาทีจนถ้วยชาสั่น',
-  description:'ร้านในซุ้มอิฐใต้สะพานรถไฟ ชั้นหนังสือสูงจรดเพดานโค้ง บันไดเลื่อน เก้าอี้นวมของปู่ข้างเตาเหล็ก เก้าอี้ตัวเล็กของหลาน เคาน์เตอร์ไม้กับตาชั่งทองเหลือง',notes:'ภาพประกอบ: Gustave Doré, “Over London–by Rail” (1872) สาธารณสมบัติ'});
+  description:'ร้านในซุ้มอิฐใต้สะพานรถไฟ ชั้นหนังสือสูงจรดเพดานโค้ง บันไดเลื่อน เก้าอี้นวมของปู่ข้างเตาเหล็ก เก้าอี้ตัวเล็กของหลาน เคาน์เตอร์ไม้กับตาชั่งทองเหลือง',notes:'ภาพหน้าร้าน: สร้างด้วย AI โดยเจ้าของโครงงาน · ภาพที่ 2: Gustave Doré, “Over London–by Rail” (1872) สาธารณสมบัติ'});
  const l2=L({name:'สถานีลอนดอนบริดจ์',type:'สถานีรถไฟ',region:'เชิงสะพานลอนดอน ฝั่งเซาท์วาร์ก',tags:'',atmosphere:'คึกคัก รถม้า ลูกหาบ ไอน้ำ เสียงหวูด เด็กขายหนังสือพิมพ์ตะโกนแข่งกัน',description:'ที่โอลลี่ขายหนังสือพิมพ์ทุกเช้า และที่โธมัสนั่งดูรถไฟตอนค่ำ'});
  const l3=L({name:'โรงเรียนแร็กเกดถนนมินต์',type:'โรงเรียนการกุศล',region:'ย่านเดอะมินต์ เซาท์วาร์ก',tags:'',atmosphere:'ห้องเดียวแออัด ม้านั่งยาว กระดานชนวน เตาผิงที่ไม่ค่อยได้จุด',description:'โรงเรียนฟรีสำหรับเด็กยากจน อยู่ได้ด้วยเงินบริจาค มิสแฟร์ลีย์สอนอยู่ที่นี่'});
  const l4=L({name:'สะพานลอนดอน',type:'สะพาน',region:'ข้ามแม่น้ำเทมส์',tags:'',atmosphere:'หมอก กลิ่นโคลน ควันถ่านหิน และปลาเค็ม เรือถ่านหินจอดแน่นข้างล่าง',description:'ทางที่โธมัสข้ามมาจากฝั่งเมืองในเช้าวันแรก'});
@@ -1101,6 +1107,7 @@ async function sampleNovel(){
  const [map,dore]=await Promise.all([sampleImg('sample/map-london-1872.jpg'),sampleImg('sample/dore-over-london-by-rail-1872.jpg')]);
  if(dore&&okImg(dore)){l1.img=dore;l1.gallery=[dore]}
  if(map&&okImg(map))n.maps=[{id:uid(),name:'ลอนดอน 1872 (Stanford, สาธารณสมบัติ)',img:map,pins:[{id:uid(),loc:l1.id,x:.65,y:.476},{id:uid(),loc:l2.id,x:.545,y:.53},{id:uid(),loc:l3.id,x:.333,y:.667},{id:uid(),loc:l4.id,x:.483,y:.32}]}];
+ await sampleArt(n);
  n.glossary=[
   {id:uid(),name:'สมุดจ่ายเมื่อพร้อม',kind:'item',folder:'',tags:'ปมเรื่อง',ac:true,fields:[{label:'ลักษณะ',text:'สมุดบัญชีปกผ้าสีเขียว มุมสึก ป้ายกระดาษบนปกเขียนด้วยหมึกสีน้ำตาล บันทึกตั้งแต่ปี 1849'},{label:'ความสามารถ',text:'บันทึกว่าใครยืมหนังสืออะไร และ “จ่าย” ด้วยอะไร — แอปเปิล งานซ่อม หรือเด็กที่อ่านออก'},{label:'ผู้ครอบครอง',text:'อาร์เธอร์ เอลวูด → โธมัส เอลวูด'}]},
   {id:uid(),name:'ป้ายเอลวูดและหลาน',kind:'item',folder:'',tags:'สัญลักษณ์',ac:true,fields:[{label:'ลักษณะ',text:'ป้ายไม้ทาสีเขียวเข้ม ตัวอักษรสีทอง ห่อกระดาษสีน้ำตาลซ่อนหลังชั้นหนังสือเด็ก'},{label:'ความสามารถ',text:'สัญลักษณ์ของการรอคอย — โธมัสจะแขวนมันเมื่อเขาตัดสินใจอยู่จริง ๆ'},{label:'ผู้ครอบครอง',text:'ร้านเอลวูด'}]},
@@ -2699,7 +2706,7 @@ function playBook(o){
  await initFileBackup();await initWorkFolder();await loadFonts();await loadHandles();
  if(!db.settings.guide&&TAB.primary){try{await document.fonts.load('700 40px "Noto Serif Thai"')}catch(e){}db.novels.push(guideNovel());db.settings.guide=GUIDE_VER}
  if(!db.settings.sample&&TAB.primary){try{db.novels.push(await sampleNovel());db.settings.sample=SAMPLE_VER}catch(e){}}
- else if(db.settings.sample<2&&TAB.primary){try{const sn=sampleIn();if(sn)await samplePortraits(sn);db.settings.sample=SAMPLE_VER}catch(e){}}
+ else if(db.settings.sample<SAMPLE_VER&&TAB.primary){try{const sn=sampleIn();if(sn){await samplePortraits(sn);await sampleArt(sn)}db.settings.sample=SAMPLE_VER}catch(e){}}
  try{if(navigator.storage&&navigator.storage.persist){ST.persisted=await navigator.storage.persisted()||await navigator.storage.persist()}}catch(e){}
  save();render();
  if(!TAB.primary)showElsewhere('Novelist Workshop เปิดอยู่ในอีกหน้าต่างหนึ่งแล้ว');
