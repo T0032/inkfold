@@ -492,6 +492,9 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 .pop .pi .pi-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
 #saveErr{position:fixed;left:16px;bottom:16px;z-index:95;max-width:min(560px,calc(100vw - 32px));background:var(--danger);color:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.2);font-size:14px;line-height:1.5}
 #saveErr button{color:#fff;text-decoration:underline;font-weight:600;flex:none}
+#wfBar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:94;width:min(780px,calc(100vw - 24px));background:var(--surface);color:var(--text);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 12px 34px rgba(0,0,0,.22);font-size:14px;line-height:1.5}
+#wfBar .wf-t{flex:1;min-width:240px;display:flex;flex-direction:column;gap:2px}#wfBar .wf-t span{color:var(--muted,#7a7368);font-size:13px}#wfBar>svg{flex:none;color:var(--accent)}
+.wf-tree{font-family:Consolas,'Courier New',monospace;font-size:12.5px;line-height:1.55;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre;overflow:auto;margin:0}
 .elsewhere{position:fixed;inset:0;z-index:150;background:rgba(40,35,30,.45);backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px}
 @media (max-width:760px){.filebar .asw .hide-sm,.fchip{max-width:110px}}
 
@@ -624,7 +627,7 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 <input type="file" id="imgIn" accept="image/*" class="hidden">
 <script>
 'use strict';
-const APP_NAME='Novelist Workshop';const APP_VERSION='1.8.0';
+const APP_NAME='Novelist Workshop';const APP_VERSION='1.9.0';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -817,7 +820,7 @@ function save(){
  writing=writing.then(async()=>{
   if(ST.mode==='idb'){try{await IDB.set('data',json);try{localStorage.removeItem(KEY)}catch(e){}}catch(e){ST.mode='local'}}
   if(ST.mode==='local'){try{localStorage.setItem(KEY,json)}catch(e){showSaveError('บันทึกในเครื่องไม่สำเร็จ — พื้นที่เก็บข้อมูลเต็ม โปรดใช้ “บันทึกเป็น…” หรือสำรองเป็นไฟล์ทันที',()=>save(),'local');return}}
-  hideSaveError('local');setSaved(false);backupSoon();
+  hideSaveError('local');setSaved(false);backupSoon();wfSoon();
  });
 }
 function saveSoon(){setSaved(true);clearTimeout(saveT);saveT=setTimeout(save,450)}
@@ -834,6 +837,100 @@ async function linkBackupFile(){
   FS.handle=h;FS.name=h.name;FS.ok=true;try{await IDB.set('fileHandle',h)}catch(e){}await writeBackupFile();toast('เชื่อมไฟล์แล้ว — งานจะถูกบันทึกลงไฟล์นี้อัตโนมัติ');reopenSettings()}catch(e){}
 }
 async function regrantBackup(){if(!FS.handle)return;try{FS.ok=(await FS.handle.requestPermission({mode:'readwrite'}))==='granted';if(FS.ok){await writeBackupFile();toast('กลับมาบันทึกลงไฟล์อัตโนมัติแล้ว')}}catch(e){}reopenSettings()}
+/* ---------- 1.9.0: work folder (โฟลเดอร์งาน) — every novel also written as files the user can see:
+   <ที่ที่เลือก>\Novelist Workshop\<ชื่อเรื่อง>\<ชื่อเรื่อง>.inkfold + .docx, daily copies in \สำรอง\<วันที่>\ ---------- */
+const WF={dir:null,label:'',ok:false,map:{},t:null,chain:Promise.resolve(true),shown:false,err:'',last:0};
+const WF_NAME='Novelist Workshop',WF_README='อ่านก่อน - Novelist Workshop.txt',WF_BK='สำรอง';
+const WF_CAN=()=>!!window.showDirectoryPicker;
+const wfSafe=s=>String(s||'').replace(/[\u0000-\u001f]/g,'').trim().replace(/[. ]+$/,'')||'novel';
+async function initWorkFolder(){try{WF.map=(await IDB.get('wfMap'))||{};const d=await IDB.get('workDir');if(!d||!d.queryPermission)return;WF.dir=d;WF.label=(await IDB.get('workDirLabel'))||d.name;WF.last=(await IDB.get('wfLast'))||0;WF.ok=(await d.queryPermission({mode:'readwrite'}))==='granted'}catch(e){}}
+function wfReadme(){return `Novelist Workshop — โฟลเดอร์งาน\r\n=================================\r\nโฟลเดอร์นี้สร้างโดยโปรแกรม Novelist Workshop (เวอร์ชัน ${APP_VERSION}) โปรแกรมบันทึกงานลงที่นี่ให้อัตโนมัติทุกครั้งที่แก้ไข\r\n\r\nข้างในมีอะไร\r\n- โฟลเดอร์ชื่อเดียวกับนิยายแต่ละเรื่อง ข้างในมี 2 ไฟล์\r\n    ชื่อเรื่อง.inkfold  = ไฟล์งานฉบับเต็ม (เนื้อเรื่อง ตัวละคร สถานที่ ไทม์ไลน์ ฯลฯ) ใช้เปิดทำงานต่อในโปรแกรม: เมนู ไฟล์ > เปิด…\r\n    ชื่อเรื่อง.docx     = ต้นฉบับเนื้อเรื่องสำหรับเปิดด้วย Microsoft Word / Google Docs (บทละหนึ่งหัวข้อ)\r\n- ${WF_BK}\\ปี-เดือน-วัน\\  = สำเนา .inkfold ของแต่ละวัน ไว้ย้อนกลับไปฉบับก่อนหน้า (ลบโฟลเดอร์วันเก่า ๆ ทิ้งเองได้)\r\n\r\nข้อควรรู้\r\n- แก้ไฟล์ .docx ใน Word ได้ แต่โปรแกรมจะไม่ดึงกลับมาเอง ถ้าต้องการนำกลับ ให้ใช้ ไฟล์ > เปิด… แล้วเลือกไฟล์ .docx (จะได้เป็นนิยายเรื่องใหม่)\r\n- ถ้าย้ายนิยายไปถังขยะในโปรแกรม ไฟล์ในโฟลเดอร์นี้ยังอยู่ ลบเองได้เมื่อไม่ต้องการ\r\n- ย้ายเครื่อง: คัดลอกโฟลเดอร์นี้ไปเครื่องใหม่ แล้วในโปรแกรมเลือกโฟลเดอร์นี้เป็นโฟลเดอร์งาน โปรแกรมจะถามว่าจะนำนิยายในโฟลเดอร์เข้ามาไหม\r\n- งานยังถูกเก็บในฐานข้อมูลของโปรแกรมด้วยเสมอ โฟลเดอร์นี้คือสำเนาที่คุณมองเห็นและพกไปได้\r\n`}
+async function wfWrite(dir,name,blob){const h=await dir.getFileHandle(name,{create:true});await writeToHandle(h,blob)}
+function wfDocx(n){let got=null;CAPTURE=b=>{got=b};try{exportDocx(n)}catch(e){}finally{CAPTURE=null}return got}
+async function wfFileId(dir,name){try{const d=await readNovelFile(await (await dir.getFileHandle(name)).getFile());return d.novel.id}catch(e){return null}}
+async function wfDirFor(n){const m=WF.map[n.id];const base=wfSafe(fname(n));
+ const used=Object.entries(WF.map).filter(([id,v])=>id!==n.id&&v&&v.dir&&db.novels.some(x=>x.id===id)).map(([,v])=>v.dir.toLowerCase());
+ let nm=base===WF_BK?base+' (นิยาย)':base,i=2;const next=()=>{nm=`${base} (${i++})`};
+ for(let k=0;k<50;k++){if(used.includes(nm.toLowerCase())){next();continue}
+  if(m&&m.dir&&m.dir.toLowerCase()===nm.toLowerCase())break;
+  let d=null;try{d=await WF.dir.getDirectoryHandle(nm)}catch(e){}if(!d)break;
+  const id=await wfFileId(d,base+'.inkfold');if(!id||id===n.id)break;next()}
+ return {dir:nm,base}}
+async function wfFlushNow({all=false,ids=null}={}){
+ const list=db.novels.filter(n=>!n.guide&&(!ids||ids.includes(n.id)));const today=dkey(new Date());
+ for(const n of list){const m=WF.map[n.id]||{};if(!all&&!ids&&m.dir&&m.updated===n.updated)continue;
+  const {dir,base}=await wfDirFor(n);const d=await WF.dir.getDirectoryHandle(dir,{create:true});
+  const inkf=await novelFileBlob(n);await wfWrite(d,base+'.inkfold',inkf);
+  const docx=wfDocx(n);if(docx)await wfWrite(d,base+'.docx',docx);
+  if(m.dir&&(m.dir!==dir||m.base!==base)){try{const od=await WF.dir.getDirectoryHandle(m.dir);for(const x of ['.inkfold','.docx']){try{await od.removeEntry(m.base+x)}catch(e){}}if(m.dir!==dir){try{await WF.dir.removeEntry(m.dir)}catch(e){}}}catch(e){}}
+  let bk=m.bk;if(bk!==today){try{const b=await (await WF.dir.getDirectoryHandle(WF_BK,{create:true})).getDirectoryHandle(today,{create:true});await wfWrite(b,dir+'.inkfold',inkf);bk=today}catch(e){}}
+  WF.map[n.id]={dir,base,updated:n.updated,bk,at:Date.now()}}
+ WF.last=Date.now();try{await IDB.set('wfMap',WF.map);await IDB.set('wfLast',WF.last)}catch(e){}return true}
+function wfFlush(o={}){const run=async()=>{if(!WF.dir||S.readonly)return false;
+  if(!WF.ok){if(!o.interactive)return false;try{WF.ok=(await WF.dir.requestPermission({mode:'readwrite'}))==='granted'}catch(e){}if(!WF.ok)return false;hideWfBar()}
+  try{await wfFlushNow(o);if(WF.err){WF.err='';hideSaveError('wf')}updateStatus();return true}
+  catch(e){WF.err=(e&&e.message)||String(e);if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){WF.ok=false;WF.shown=false;wfMaybeAsk()}
+   else showSaveError(`บันทึกลงโฟลเดอร์งานไม่สำเร็จ (${WF.err}) — โฟลเดอร์อาจถูกย้ายหรือลบ ตั้งใหม่ได้ที่ ตั้งค่า › ข้อมูลและการสำรอง`,()=>wfFlush({all:true,interactive:true}),'wf');updateStatus();return false}};
+ return WF.chain=WF.chain.then(run,run)}
+function wfSoon(){if(!WF.dir){wfMaybeAsk();return}if(!WF.ok){wfMaybeAsk();return}clearTimeout(WF.t);WF.t=setTimeout(()=>wfFlush(),4000)}
+async function wfScanImport(){const found=[];
+ try{for await(const e of WF.dir.values()){if(e.kind!=='directory'||e.name===WF_BK)continue;
+  for await(const f of e.values()){if(f.kind!=='file'||!/\.inkfold$/i.test(f.name))continue;try{const d=await readNovelFile(await f.getFile());if(!d.novel.guide)found.push({...d,dir:e.name,base:f.name.replace(/\.inkfold$/i,'')})}catch(x){}}}}catch(e){return}
+ const fresh=found.filter(x=>!db.novels.some(n=>n.id===x.novel.id)),newer=found.filter(x=>{const ex=db.novels.find(n=>n.id===x.novel.id);return ex&&x.savedAt>ex.updated+3000});
+ if(!fresh.length&&!newer.length)return;
+ const v=await askChoice('พบงานในโฟลเดอร์นี้',`โฟลเดอร์ที่เลือกมีนิยายที่บันทึกไว้แล้ว${fresh.length?`<br>• ยังไม่มีในเครื่องนี้ <b>${fresh.length}</b> เรื่อง: ${fresh.map(x=>esc(x.novel.title)).join(', ')}`:''}${newer.length?`<br>• ในโฟลเดอร์ใหม่กว่าในเครื่องนี้ <b>${newer.length}</b> เรื่อง: ${newer.map(x=>esc(x.novel.title)).join(', ')} (ฉบับในเครื่องจะย้ายไปถังขยะ)`:''}<br><br>นำเข้ามาทำงานต่อในเครื่องนี้ไหม?`,[{label:'นำเข้า',v:'yes',primary:true},{label:'ไม่ต้อง',v:'no'}]);
+ if(v==='yes'){for(const x of fresh){db.novels.push(x.novel);WF.map[x.novel.id]={dir:x.dir,base:x.base,updated:x.novel.updated,bk:''}}
+  for(const x of newer){const ex=db.novels.find(n=>n.id===x.novel.id);if(ex){trashPut('novel',ex,{});db.novels=db.novels.filter(n=>n!==ex)}db.novels.push(x.novel);WF.map[x.novel.id]={dir:x.dir,base:x.base,updated:x.novel.updated,bk:''}}
+  save();render();toast(`นำเข้าจากโฟลเดอร์ ${fresh.length+newer.length} เรื่องแล้ว`)}
+ else for(const x of newer){const ex=db.novels.find(n=>n.id===x.novel.id);WF.map[x.novel.id]={dir:x.dir,base:x.base,updated:ex.updated,bk:''}}}
+async function chooseWorkFolder(){
+ if(!WF_CAN()){toast('เบราว์เซอร์นี้ยังเลือกโฟลเดอร์ไม่ได้ — ใช้ Chrome หรือ Edge บนคอมพิวเตอร์ หรือเวอร์ชันเดสก์ท็อป');return false}
+ let pick;try{pick=await showDirectoryPicker({id:'nw-work',mode:'readwrite',startIn:'documents'})}catch(e){if(e&&e.name!=='AbortError')toast('ใช้โฟลเดอร์นี้ไม่ได้ — ลองเลือกโฟลเดอร์อื่น (ไม่ใช่โฟลเดอร์ระบบหรือรากของไดรฟ์ เช่น D:\\ ตรง ๆ)');return false}
+ try{if(pick.requestPermission&&(await pick.requestPermission({mode:'readwrite'}))!=='granted'){toast('ไม่ได้รับอนุญาตให้บันทึกลงโฟลเดอร์นี้');return false}
+  let dir=pick,isWs=pick.name===WF_NAME;if(!isWs){try{await pick.getFileHandle(WF_README);isWs=true}catch(e){}}
+  const pname=String(pick.nwPath||pick.name).replace(/[\\/]+$/,'');
+  if(!isWs)dir=await pick.getDirectoryHandle(WF_NAME,{create:true});
+  const label=dir.nwPath||(isWs?pname:pname+'\\'+WF_NAME);
+  if(WF.dir&&WF.dir.isSameEntry&&!(await WF.dir.isSameEntry(dir)))WF.map={};
+  WF.dir=dir;WF.label=label;WF.ok=true;WF.err='';WF.shown=true;hideWfBar();hideSaveError('wf');
+  try{await IDB.set('workDir',dir);await IDB.set('workDirLabel',label);await IDB.set('wfMap',WF.map)}catch(e){}
+  await wfWrite(dir,WF_README,new Blob(['\ufeff'+wfReadme()],{type:'text/plain'}));
+  await wfScanImport();const ok=await wfFlush({all:true});
+  toast(ok?`ตั้งโฟลเดอร์งานแล้ว — ${label}`:'ตั้งโฟลเดอร์งานแล้ว แต่บันทึกไฟล์ไม่สำเร็จ');updateStatus();return true}
+ catch(e){toast('สร้างโฟลเดอร์งานไม่สำเร็จ — '+((e&&e.message)||e));return false}}
+async function wfOff(){WF.dir=null;WF.ok=false;WF.label='';WF.map={};clearTimeout(WF.t);try{await IDB.del('workDir');await IDB.del('workDirLabel');await IDB.del('wfMap')}catch(e){}hideWfBar();hideSaveError('wf');updateStatus();toast('เลิกใช้โฟลเดอร์งานแล้ว — ไฟล์เดิมในโฟลเดอร์ยังอยู่ครบ')}
+function hideWfBar(){const b=$('#wfBar');if(b)b.remove()}
+function showWfBar(kind){if(S.readonly)return;let b=$('#wfBar');if(!b){b=document.createElement('div');b.id='wfBar';b.setAttribute('role','region');b.setAttribute('aria-label','โฟลเดอร์งาน');document.body.appendChild(b)}
+ b.dataset.kind=kind;
+ b.innerHTML=kind==='perm'?`${ic('folder',22)}<div class="wf-t"><b>บันทึกลงโฟลเดอร์งานหยุดไว้ชั่วคราว</b><span>เบราว์เซอร์ขอให้ยืนยันสิทธิ์อีกครั้งหลังเปิดใหม่ · ${esc(WF.label)}</span></div><button class="btn primary sm" data-wf="grant">อนุญาตให้บันทึกต่อ</button><button class="btn sm" data-wf="later">ภายหลัง</button>`
+  :`${ic('folder',22)}<div class="wf-t"><b>จะเก็บงานไว้ที่ไหนในเครื่องนี้?</b><span>เลือกที่ตั้งครั้งเดียว โปรแกรมจะสร้างโฟลเดอร์ “${WF_NAME}” แล้วบันทึกนิยายทุกเรื่องเป็นไฟล์ .inkfold และ Word (.docx) ให้อัตโนมัติ</span></div><button class="btn primary sm" data-wf="pick">เลือกที่เก็บ…</button><button class="btn sm" data-wf="later">ภายหลัง</button><button class="btn sm" data-wf="never">ไม่ต้องถามอีก</button>`;
+ labelButtons(b);
+ b.onclick=async e=>{const x=e.target.closest('[data-wf]');if(!x)return;const a=x.dataset.wf;
+  if(a==='pick')await chooseWorkFolder();
+  if(a==='grant'){if(await wfFlush({interactive:true})){hideWfBar();toast('กลับมาบันทึกลงโฟลเดอร์งานแล้ว')}else toast('ยังไม่ได้รับอนุญาต')}
+  if(a==='later'){WF.shown=true;hideWfBar()}
+  if(a==='never'){P.wfNever=true;savePrefs();hideWfBar();toast('ตั้งโฟลเดอร์งานภายหลังได้ที่ ตั้งค่า › ข้อมูลและการสำรอง')}}}
+function wfMaybeAsk(){if(WF.shown||S.readonly||!TAB.primary||!db)return;
+ if(WF.dir){if(!WF.ok){WF.shown=true;showWfBar('perm')}return}
+ if(!WF_CAN()||P.wfNever||!db.novels.some(n=>!n.guide))return;WF.shown=true;showWfBar('ask')}
+function wfStatusHtml(where){const desk=!!window.nwDesktop;
+ if(!WF_CAN())return `<div class="muted" style="font-size:13.5px;line-height:1.6">เบราว์เซอร์นี้ยังสร้างโฟลเดอร์งานไม่ได้ (ทำได้ใน Chrome และ Edge บนคอมพิวเตอร์ และเวอร์ชันเดสก์ท็อป) — บนมือถือ Firefox และ Safari ใช้ “บันทึกเป็น…” หรือ “สำรองทั้งคลัง” แทน</div>`;
+ const tree=n=>`${esc(WF.dir?WF.label:'(ที่ที่คุณเลือก)\\'+WF_NAME)}\n├─ ${esc(n)}\\\n│   ├─ ${esc(n)}.inkfold   ← งานฉบับเต็ม เปิดต่อในโปรแกรม\n│   └─ ${esc(n)}.docx      ← ต้นฉบับ เปิดด้วย Word\n├─ ${WF_BK}\\ปี-เดือน-วัน\\   ← สำเนารายวัน\n└─ ${WF_README}`;
+ const ex=(db.novels.find(n=>!n.guide)||{}).title||'ชื่อเรื่อง';
+ if(!WF.dir)return `<div class="muted" style="font-size:13.5px;line-height:1.6">ยังไม่ได้เลือก — กด “เลือกที่เก็บ…” แล้วเลือกที่ตั้ง (เช่น ไดรฟ์ D: หรือ เอกสาร) โปรแกรมจะสร้างโฟลเดอร์ “${WF_NAME}” ให้ และบันทึกนิยายทุกเรื่องลงไปอัตโนมัติ หน้าตาจะเป็นแบบนี้</div><pre class="wf-tree">${tree(wfSafe(ex))}</pre><button class="btn primary sm" data-s="wfPick" style="align-self:flex-start">${ic('folder',14)} เลือกที่เก็บ…</button>`;
+ const cnt=db.novels.filter(n=>!n.guide&&WF.map[n.id]).length;
+ return `<div class="kv"><span>โฟลเดอร์งาน</span><b style="word-break:break-all">${esc(WF.label)}</b></div><div class="kv"><span>สถานะ</span><b style="color:${WF.ok?'var(--accent)':'var(--danger)'}">${WF.ok?'บันทึกอัตโนมัติอยู่':'หยุดชั่วคราว — กด “อนุญาตอีกครั้ง”'}</b></div><div class="kv"><span>บันทึกแล้ว</span><b>${num(cnt)} เรื่อง${WF.last?' · ล่าสุด '+fmtDT(WF.last):''}</b></div>
+ <pre class="wf-tree">${tree(wfSafe(ex))}</pre>${desk?'':`<div class="muted" style="font-size:12.5px;line-height:1.6">เพื่อความปลอดภัย เบราว์เซอร์บอกเฉพาะชื่อโฟลเดอร์ที่คุณเลือก ไม่บอกตำแหน่งเต็ม — หาได้ที่ตำแหน่งที่คุณเลือกตอนตั้งค่า แล้วเปิดโฟลเดอร์ “${WF_NAME}”</div>`}
+ <div style="display:flex;gap:8px;flex-wrap:wrap">${WF.ok?'':`<button class="btn primary sm" data-s="wfGrant">อนุญาตอีกครั้ง</button>`}<button class="btn sm${WF.ok?' primary':''}" data-s="wfNow">${ic('save',14)} บันทึกทุกเรื่องตอนนี้</button>${desk?`<button class="btn sm" data-s="wfOpen">${ic('folder',14)} เปิดโฟลเดอร์</button>`:''}<button class="btn sm" data-s="wfPick">เปลี่ยนที่เก็บ…</button><button class="btn sm danger" data-s="wfOff">เลิกใช้</button></div>`}
+async function openDocAsNovel(f){if(S.readonly)return;let r;try{r=await readDocFile(f)}catch(e){return toast('อ่านไฟล์นี้ไม่ได้ — รองรับ .inkfold, .docx, .txt และ .md')}
+ const html=cleanHtml(r.html),words=countWords(htmlToText(html));if(!words)return toast('ไม่พบข้อความในไฟล์นี้');
+ let parts=splitByH1(html),syn='';
+ if(parts.length>1&&!parts[0].title){const t=htmlToText(parts[0].html).trim();if(t.length<=600){syn=t.split('\n').map(x=>x.trim()).filter(x=>x&&x!==r.name).join(' ');parts=parts.slice(1)}else parts[0].title='บทนำ'}
+ if(!parts.length)parts=[{title:'',html}];
+ const v=await askChoice('เปิดไฟล์เป็นนิยายเรื่องใหม่',`“<b>${esc(f.name)}</b>” · ประมาณ ${num(words)} คำ · จะได้ <b>${parts.length}</b> บท${parts.length>1?' (แยกตามหัวข้อ Heading 1 ในไฟล์)':''}<br><span class="muted" style="font-size:13px">ไฟล์ Word เก็บเฉพาะเนื้อเรื่อง ข้อมูลตัวละคร สถานที่ ฯลฯ อยู่ในไฟล์ .inkfold · ถ้าต้องการเพิ่มเข้าเรื่องที่มีอยู่ ใช้ปุ่ม ⤒ นำเข้า ในหน้าเขียนแทน</span>`,[{label:'สร้างนิยายเรื่องใหม่',v:'ok',primary:true},{label:'ยกเลิก',v:'cancel'}]);if(v!=='ok')return;
+ commitEditor();const nv=blankNovel({title:r.name,synopsis:syn});
+ nv.chapters=parts.map(p=>({id:uid(),title:(p.title||'').replace(/^บทที่\s*[0-9๐-๙]+\s*[:.\-–—]?\s*/,''),html:p.html,status:'draft',words:countWords(htmlToText(p.html)),summary:'',pov:'',chars:[],locs:[],notes:'',snaps:[]}));
+ normalize(nv);db.novels.push(nv);save();S.nid=nv.id;S.sec='chapters';S.sel={chapters:nv.chapters[0].id};S.bid=null;render();toast(`เปิด “${f.name}” เป็นนิยายเรื่องใหม่แล้ว (${nv.chapters.length} บท)`)}
 async function unlinkBackup(){FS.handle=null;FS.ok=false;FS.name='';await IDB.del('fileHandle');toast('ยกเลิกการบันทึกลงไฟล์แล้ว');reopenSettings()}
 function N(){return db.novels.find(n=>n.id===S.nid)}
 function touch(n){n=n||N();if(!n)return;n.updated=Date.now();if(typeof FH!=='undefined'&&FH.has(n.id))fileDirty(n)}
@@ -1013,6 +1110,7 @@ async function whereHtml(){const E=envInfo(),o=location;let est='';
  else paths=`<div class="muted" style="font-size:13.5px;line-height:1.6">${BRN} เก็บข้อมูลของเว็บไซต์นี้ไว้ในโฟลเดอร์โปรไฟล์ของเบราว์เซอร์ในเครื่องนี้ (ตำแหน่งต่างกันตามระบบปฏิบัติการ) · ระบบจัดเก็บ: ${ST.mode==='idb'?'IndexedDB':'localStorage'}</div>`;
  const files=db.novels.filter(n=>n.fileName).map(n=>`<li><b>${esc(n.title||'ไม่มีชื่อ')}</b> → ${esc(n.fileName)}${n.fileAuto?' <span class="muted">(บันทึกอัตโนมัติ)</span>':''}</li>`).join('');
  return `<div class="field"><label>ตอนนี้คุณเปิดใช้งานแบบ</label><div class="kv"><span>รูปแบบ</span><b>${mode}</b></div>${E.desk?'':`<div class="kv"><span>ที่อยู่เว็บไซต์</span><b>${esc(o.origin+o.pathname)}</b></div>`}${est?`<div class="kv"><span>พื้นที่ที่ใช้อยู่</span><b>${est}</b></div>`:''}<div class="kv"><span>งานในเครื่องนี้</span><b>${num(db.novels.filter(n=>!n.guide).length)} เรื่อง (ไม่นับคู่มือ)</b></div></div>
+ <div class="wh-box"><b>${ic('folder',15)} โฟลเดอร์งาน — ไฟล์งานที่คุณเปิดดูได้เอง (แนะนำ)</b>${wfStatusHtml()}</div>
  <div class="wh-box"><b>${ic('folder',15)} 1. ข้อมูลที่บันทึกอัตโนมัติ อยู่ที่นี่ในเครื่อง</b>${paths}
   ${E.desk?`<button class="btn sm" data-s="openData" style="align-self:flex-start">${ic('folder',14)} เปิดโฟลเดอร์ข้อมูลของโปรแกรม</button>`:''}</div>
  <div class="wh-box"><b>${ic('save',15)} 2. ไฟล์ที่คุณบันทึกเอง (เลือกโฟลเดอร์ได้เอง)</b>
@@ -1573,12 +1671,14 @@ function exportDocx(n){
  const jc={center:'center',right:'right',justify:'both'},J=a=>jc[a]?`<w:jc w:val="${jc[a]}"/>`:'';
  let body=`<w:p><w:pPr><w:spacing w:before="2400" w:after="400"/><w:jc w:val="center"/></w:pPr>${run({t:n.title,b:1},56)}</w:p>`;
  if(n.synopsis)body+=`<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${run({t:n.synopsis,i:1},32)}</w:p>`;
- n.chapters.forEach((c,i)=>{body+=`<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:after="360"/><w:jc w:val="center"/></w:pPr>${run({t:chTitle(c,i),b:1},40)}</w:p>`;
+ n.chapters.forEach((c,i)=>{body+=`<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:pageBreakBefore/><w:spacing w:after="360"/><w:jc w:val="center"/></w:pPr>${run({t:chTitle(c,i),b:1},40)}</w:p>`;
   htmlToParas(c.html).forEach(p=>{const h={h1:44,h2:38,h3:34}[p.kind],li=p.kind==='ul'||p.kind==='ol';
    const ind=h||p.kind==='hr'?'':li?'<w:ind w:left="360"/>':p.kind==='quote'?'<w:ind w:left="720" w:right="720"/>':'<w:ind w:firstLine="720"/>';
    body+=`<w:p><w:pPr><w:spacing w:before="${h?240:0}" w:after="${h?120:0}" w:line="360" w:lineRule="auto"/>${ind}${J(p.align)}</w:pPr>${p.runs.map(r=>run(h?{...r,b:1}:p.kind==='quote'?{...r,i:1}:r,h||32)).join('')}</w:p>`})});
  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
- download(makeZip([{name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'},
+ download(makeZip([{name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'},
+  {name:'word/_rels/document.xml.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+  {name:'word/styles.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${F}" w:hAnsi="${F}" w:cs="${F}" w:eastAsia="${F}"/><w:sz w:val="32"/><w:szCs w:val="32"/><w:lang w:val="th-TH" w:bidi="th-TH"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:bCs/></w:rPr></w:style></w:styles>`},
   {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
   {name:'word/document.xml',data:doc}],'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),fname(n)+'.docx');
 }
@@ -1760,6 +1860,7 @@ async function settingsModal(tab){
   body=`<div class="field"><label>ที่เก็บข้อมูลในเบราว์เซอร์</label><div class="kv"><span>ระบบจัดเก็บ</span><b>${ST.mode==='idb'?'IndexedDB (จุได้มาก)':'localStorage (จำกัด ~5 MB)'}</b></div>
   <div class="kv"><span>ป้องกันเบราว์เซอร์ลบข้อมูลเอง</span><b>${ST.persisted?'เปิดแล้ว':'ยังไม่ได้รับอนุญาต'}</b></div>${est?`<div class="kv"><span>พื้นที่ที่ใช้</span><b>${est}</b></div>`:''}
   <div class="kv"><span>สำรองล่าสุด</span><b>${db.settings.lastBackup?fmtDT(db.settings.lastBackup):'ยังไม่เคย'}</b></div>${whereBtn}</div>
+  <div class="field"><label>โฟลเดอร์งานในเครื่องนี้ (แนะนำ) — ไฟล์ .inkfold + Word ของทุกเรื่อง</label>${wfStatusHtml()}</div>
   <div class="field"><label>ไฟล์นิยาย (.inkfold) แบบ Word</label><div class="muted" style="font-size:13px;line-height:1.6">แต่ละเรื่องบันทึกเป็นไฟล์ของตัวเองได้: เมนู “ไฟล์” → บันทึกเป็น… (Ctrl+Shift+S) · เปิดไฟล์ด้วย Ctrl+O · บันทึกด้วย Ctrl+S · เปิด/ปิดบันทึกอัตโนมัติได้ที่สวิตช์ข้างชื่อไฟล์ด้านบน${HAS_FS?'':'<br><b>เบราว์เซอร์นี้เซฟทับไฟล์เดิมไม่ได้</b> — “บันทึก” จะดาวน์โหลดไฟล์ใหม่แทน ใช้ Chrome หรือ Edge บนคอมพิวเตอร์เพื่อบันทึกแบบ Word'}</div></div>
  <div class="field"><label>สำรองทั้งคลังลงไฟล์อัตโนมัติ (.json รวมทุกเรื่อง)</label>${fsRow}</div>
   <div class="field"><label for="remindSel">เตือนให้สำรองข้อมูลเมื่อไม่ได้สำรองเกิน</label><select id="remindSel" class="in" style="max-width:220px">${[[3,'3 วัน'],[7,'7 วัน'],[14,'14 วัน'],[30,'30 วัน'],[0,'ไม่ต้องเตือน']].map(([v,l])=>`<option value="${v}" ${+P.remindDays===v?'selected':''}>${l}</option>`).join('')}</select></div>
@@ -1788,6 +1889,10 @@ async function settingsModal(tab){
    if(a==='testSound'){const pv=P.sound;P.sound=true;sfx('cover');setTimeout(()=>{sfx('page');P.sound=pv},380)}
    if(a==='openData'&&window.nwDesktop){window.nwDesktop.openDataFolder();return}
    if(a==='where')return settingsModal('where');
+   if(a==='wfPick'){chooseWorkFolder().then(ok=>{if(ok)settingsModal(setTab)});return}
+   if(a==='wfNow'||a==='wfGrant'){wfFlush({all:true,interactive:true}).then(ok=>{toast(ok?'บันทึกทุกเรื่องลงโฟลเดอร์งานแล้ว':'บันทึกลงโฟลเดอร์งานไม่สำเร็จ');settingsModal(setTab)});return}
+   if(a==='wfOpen'&&window.nwDesktop&&WF.dir&&WF.dir.nwPath){window.nwDesktop.openFolder(WF.dir.nwPath);return}
+   if(a==='wfOff'){askDel('เลิกใช้โฟลเดอร์งาน?','ไฟล์ที่บันทึกไว้แล้วในโฟลเดอร์ยังอยู่ครบ แต่โปรแกรมจะหยุดบันทึกลงโฟลเดอร์นั้น งานในโปรแกรมไม่หาย','เลิกใช้').then(ok=>{if(ok)wfOff().then(()=>settingsModal(setTab))});return}
    if(a==='copy'){const v=b.dataset.v;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('คัดลอกตำแหน่งแล้ว — วางในช่องที่อยู่ของ File Explorer ได้เลย'),()=>prompt('คัดลอกตำแหน่งนี้',v));return}
    if(a==='link')linkBackupFile();if(a==='regrant')regrantBackup();if(a==='unlink')askDel('ยกเลิกการเชื่อมไฟล์สำรองอัตโนมัติ?','ไฟล์เดิมในเครื่องยังอยู่ แต่ระบบจะหยุดบันทึกลงไฟล์นั้น','ยกเลิกการเชื่อม').then(ok=>{if(ok)unlinkBackup()});
    if(a==='backup')A.backupAll();if(a==='import'){closeModal();A.importJson()}if(a==='trash'){closeModal();trashModal('')}
@@ -2003,7 +2108,7 @@ async function makeZipAsync(files,type){const enc=new TextEncoder(),parts=[],cen
   const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,m,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,raw.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);parts.push(h.buffer,nm,d);
   const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,m,true);c.setUint16(12,0,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,raw.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);cen.push(c.buffer,nm);cs+=46+nm.length;off+=30+nm.length+d.length}
  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob([...parts,...cen,e.buffer],{type})}
-function stripLocal(n){const c={...n};delete c.fileName;delete c.fileAuto;delete c.fileSavedAt;return c}
+function stripLocal(n){const c={...n};delete c.wf;delete c.fileName;delete c.fileAuto;delete c.fileSavedAt;return c}
 async function novelFileBlob(n){return makeZipAsync([{name:'mimetype',data:'application/x-inkfold',store:true},{name:'novel.json',data:JSON.stringify({app:'inkfold',type:'novel-file',format:1,version:APP_VERSION,savedAt:new Date().toISOString(),novel:stripLocal(n)})}],'application/x-inkfold')}
 async function readNovelFile(f){const buf=await f.arrayBuffer(),u=new Uint8Array(buf);const txt=u[0]===0x50&&u[1]===0x4b?await unzipEntry(buf,'novel.json'):new TextDecoder().decode(u);
  const d=JSON.parse(txt),nv=d&&(d.novel||(Array.isArray(d.chapters)?d:null));if(!nv||!Array.isArray(nv.chapters))throw new Error('bad file');checkIds(nv);normalize(nv);nv.fileName='';return {novel:nv,savedAt:Date.parse(d.savedAt)||0}}
@@ -2014,8 +2119,14 @@ async function saveNovelFile(n,{interactive=false}={}){if(S.readonly)return fals
  catch(e){st.saving=false;st.err=e&&e.name==='NotFoundError'?'ไม่พบไฟล์แล้ว (อาจถูกย้าย เปลี่ยนชื่อ หรือลบ) — ใช้ “บันทึกเป็น…” เพื่อเลือกที่เก็บใหม่':'เขียนไฟล์ไม่สำเร็จ (ไฟล์อาจเปิดอยู่ในโปรแกรมอื่น หรือไม่มีสิทธิ์เขียน)';
   showSaveError(`บันทึก “${n.fileName}” ไม่สำเร็จ — ${st.err}`,()=>saveNovelFile(n,{interactive:true}),'file');updateStatus();return false}}
 function fileDirty(n){const st=FST[n.id]||(FST[n.id]={});st.dirty=true;updateStatus();if(n.fileAuto!==false&&st.perm&&!S.readonly){clearTimeout(st.t);st.t=setTimeout(()=>saveNovelFile(n),2500)}}
-async function fileSave(){const n=N();if(!n)return toast('บันทึกในเครื่องแล้ว');
- if(FH.has(n.id)){if(await saveNovelFile(n,{interactive:true}))toast(`บันทึกลง “${n.fileName}” แล้ว`);return}
+async function fileSave(){const n=S.nid?N():null;
+ if(n&&FH.has(n.id)){if(await saveNovelFile(n,{interactive:true}))toast(`บันทึกลง “${n.fileName}” แล้ว`);return}
+ if(WF_CAN()&&!S.readonly){commitEditor();
+  if(!WF.dir){const v=await askChoice('จะเก็บงานไว้ที่ไหน?',`ยังไม่ได้เลือกที่เก็บงานในเครื่องนี้ — เลือกที่ตั้งครั้งเดียว (เช่น ไดรฟ์ D: หรือ เอกสาร) โปรแกรมจะสร้างโฟลเดอร์ “<b>${WF_NAME}</b>” แล้วบันทึกนิยาย${n?'เรื่องนี้และ':''}ทุกเรื่องเป็นไฟล์ <b>.inkfold</b> และ <b>Word (.docx)</b> ให้อัตโนมัติทุกครั้งที่แก้ไข`,[{label:'เลือกที่เก็บ…',v:'pick',primary:true},...(n?[{label:'บันทึกเป็นไฟล์เดียว…',v:'one'}]:[]),{label:'ยกเลิก',v:'cancel'}]);
+   if(v==='pick')await chooseWorkFolder();else if(v==='one')await fileSaveAs();return}
+  if(await wfFlush({ids:n?[n.id]:null,all:!n,interactive:true}))return toast(n?`บันทึกแล้ว — ${WF.label}\\${(WF.map[n.id]||{}).dir||''}`:'บันทึกทุกเรื่องลงโฟลเดอร์งานแล้ว');
+  return toast(WF.ok?'บันทึกลงโฟลเดอร์งานไม่สำเร็จ':'ยังไม่ได้รับอนุญาตให้บันทึกลงโฟลเดอร์งาน')}
+ if(!n)return toast('บันทึกในเครื่องแล้ว');
  if(HAS_FS)return fileSaveAs();toast('บันทึกในเครื่องแล้ว — กด Ctrl+Shift+S เพื่อดาวน์โหลดเป็นไฟล์ .inkfold')}
 function exportBlob(k){let got=null;CAPTURE=b=>{got=b};try{doExport(k)}finally{CAPTURE=null}return got}
 async function fileSaveAs(){const n=N();if(!n)return toast('เปิดนิยายเรื่องที่ต้องการก่อน แล้วค่อยบันทึกเป็นไฟล์');commitEditor();
@@ -2026,9 +2137,9 @@ async function fileSaveAs(){const n=N();if(!n)return toast('เปิดนิ�
   if(await saveNovelFile(n)){save();refreshFileBar();toast(`บันทึกเป็น “${h.name}” แล้ว — ${n.fileAuto!==false?'ต่อจากนี้งานจะบันทึกลงไฟล์นี้อัตโนมัติ':'กด Ctrl+S เพื่อบันทึก'}`)}}
  else{const blob=exportBlob({docx:'docx',epub:'epub',md:'md',markdown:'md',txt:'txt'}[ext]||'txt');if(!blob)return toast('สร้างไฟล์ไม่สำเร็จ');try{await writeToHandle(h,blob);toast(`บันทึกสำเนาเป็น “${h.name}” แล้ว (งานที่เขียนต่อยังอยู่ในเรื่องเดิม)`)}catch(e){toast('เขียนไฟล์ไม่สำเร็จ')}}}
 async function fileOpen(){if(S.readonly)return;
- if(HAS_FS){let hs;try{hs=await showOpenFilePicker({types:[{description:'ไฟล์นิยาย Novelist Workshop',accept:{'application/x-inkfold':['.inkfold']}}]})}catch(e){return}return openFromHandle(hs[0])}
- const f=await pickFile('.inkfold,.json');if(!f)return;let d=null;try{d=await readNovelFile(f)}catch(e){}openNovelData(d,null,f.name)}
-async function openFromHandle(h){let f;try{if((await h.queryPermission({mode:'read'}))!=='granted'&&(await h.requestPermission({mode:'readwrite'}))!=='granted')return toast('ไม่ได้รับอนุญาตให้เปิดไฟล์นี้');f=await h.getFile()}catch(e){return toast('เปิดไฟล์นี้ไม่ได้ (อาจถูกย้ายหรือลบไปแล้ว)')}
+ if(HAS_FS){let hs;try{hs=await showOpenFilePicker({types:[{description:'ไฟล์นิยาย (.inkfold) หรือ Word (.docx)',accept:{'application/x-inkfold':['.inkfold'],'application/vnd.openxmlformats-officedocument.wordprocessingml.document':['.docx']}},{description:'ข้อความ (.txt, .md)',accept:{'text/plain':['.txt','.md']}}]})}catch(e){return}return openFromHandle(hs[0])}
+ const f=await pickFile('.inkfold,.json,.docx,.txt,.md');if(!f)return;if(/\.(docx|txt|md)$/i.test(f.name))return openDocAsNovel(f);let d=null;try{d=await readNovelFile(f)}catch(e){}openNovelData(d,null,f.name)}
+async function openFromHandle(h){if(/\.(docx|txt|md)$/i.test(h.name||'')){try{return await openDocAsNovel(await h.getFile())}catch(e){return toast('เปิดไฟล์นี้ไม่ได้')}}let f;try{if((await h.queryPermission({mode:'read'}))!=='granted'&&(await h.requestPermission({mode:'readwrite'}))!=='granted')return toast('ไม่ได้รับอนุญาตให้เปิดไฟล์นี้');f=await h.getFile()}catch(e){return toast('เปิดไฟล์นี้ไม่ได้ (อาจถูกย้ายหรือลบไปแล้ว)')}
  let d=null;try{d=await readNovelFile(f)}catch(e){}return openNovelData(d,h,f.name)}
 async function openNovelData(d,h,name){if(!d)return toast('ไฟล์นี้ไม่ใช่ไฟล์นิยาย Novelist Workshop หรือไฟล์เสียหาย');commitEditor();const nv=d.novel,ex=db.novels.find(x=>x.id===nv.id);let trashOld=false;
  if(ex){let same=false;const oh=FH.get(ex.id);if(h&&oh){try{same=await oh.isSameEntry(h)}catch(e){}}
@@ -2046,14 +2157,15 @@ async function fileUnlink(n){FH.delete(n.id);delete FST[n.id];await IDB.del('fh:
 async function fileMenu(el){const n=S.nid?N():null;let rec=[];try{rec=((await IDB.get('recent'))||[]).slice(0,6)}catch(e){}
  pop(el,`<div class="ph">ไฟล์</div><button class="pi" data-pick="new">${ic('plus',14)} นิยายเรื่องใหม่</button><button class="pi" data-pick="open">${ic('folder',14)} เปิด…<kbd>Ctrl+O</kbd></button>
  ${n?`<button class="pi" data-pick="save">${ic('save',14)} บันทึก<kbd>Ctrl+S</kbd></button><button class="pi" data-pick="saveas">${ic('copy',14)} บันทึกเป็น…<kbd>Ctrl+Shift+S</kbd></button><button class="pi" data-pick="export">${ic('down',14)} ส่งออก (PDF, Word, EPUB…)</button>${n.fileName?`<button class="pi" data-pick="unlink">${ic('x',14)} เลิกผูกกับไฟล์</button>`:''}`:''}
+ ${WF_CAN()?`<button class="pi" data-pick="wf">${ic('folder',14)} โฟลเดอร์งาน: <span class="pi-n">${esc(WF.dir?WF.label:'ยังไม่ได้เลือก')}</span></button>`:''}
  ${rec.length?`<div class="ph">เปิดล่าสุด</div>${rec.map((r,i)=>`<button class="pi" data-pick="rec:${i}">${ic('note',14)} <span class="pi-n">${esc(r.name)}</span><small>${fmtDate(r.at)}</small></button>`).join('')}`:''}
  ${HAS_FS?'':'<div class="ph" style="white-space:normal;max-width:270px;line-height:1.5">เบราว์เซอร์นี้เซฟทับไฟล์เดิมไม่ได้ “บันทึกเป็น…” จะดาวน์โหลดไฟล์ใหม่แทน — ใช้ Chrome หรือ Edge บนคอมพิวเตอร์เพื่อบันทึกแบบ Word</div>'}`,
- v=>{if(v==='new')novelModal();if(v==='open')fileOpen();if(v==='save')fileSave();if(v==='saveas')fileSaveAs();if(v==='export'){commitEditor();S.sec='export';rerenderMain()}if(v==='unlink'&&n)fileUnlink(n);if(v.startsWith('rec:')){const r=rec[+v.slice(4)];if(r)openFromHandle(r.handle)}})}
+ v=>{if(v==='new')novelModal();if(v==='open')fileOpen();if(v==='save')fileSave();if(v==='saveas')fileSaveAs();if(v==='export'){commitEditor();S.sec='export';rerenderMain()}if(v==='unlink'&&n)fileUnlink(n);if(v==='wf'){if(WF.dir)settingsModal('data');else chooseWorkFolder()}if(v.startsWith('rec:')){const r=rec[+v.slice(4)];if(r)openFromHandle(r.handle)}})}
 function fileBarHtml(n){return `<div class="filebar">${n.fileName?`<button class="fchip" data-act="fileMenu" title="ไฟล์ของเรื่องนี้">${ic('note',13)} <span class="fc-n">${esc(n.fileName)}</span></button><label class="asw" title="บันทึกอัตโนมัติลงไฟล์"><input type="checkbox" data-act-change="fileAuto" ${n.fileAuto!==false?'checked':''} aria-label="บันทึกอัตโนมัติลงไฟล์"><span class="asw-t"></span><span class="hide-sm">บันทึกอัตโนมัติ</span></label>`:''}<div class="saved" id="savedInd" role="status"><span class="dot"></span><span class="st"></span></div></div>`}
 function refreshFileBar(){const fb=$('.filebar'),n=N();if(fb&&n)fb.outerHTML=fileBarHtml(n);updateStatus()}
 function updateStatus(busy){const el=$('#savedInd');if(!el||!db)return;const n=S.nid?N():null,st=n&&FST[n.id];const t=x=>new Date(x).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});let txt,cls='';
  if(n&&n.fileName&&FH.has(n.id)&&st){if(st.saving){txt='กำลังบันทึกลงไฟล์…';cls='busy'}else if(st.err){txt='• บันทึกไฟล์ไม่สำเร็จ';cls='err'}else if(!st.perm){txt='• กดที่นี่เพื่ออนุญาตบันทึกลงไฟล์';cls='warn act'}else if(st.dirty){txt=n.fileAuto!==false?'กำลังจะบันทึก…':'• ยังไม่ได้บันทึก (Ctrl+S)';cls=n.fileAuto!==false?'busy':'warn'}else txt='บันทึกลงไฟล์แล้ว '+t(st.savedAt||n.fileSavedAt||Date.now())}
- else{txt=busy?'กำลังบันทึก…':'บันทึกในเครื่องแล้ว'+(LS.at?' '+t(LS.at):'');cls=busy?'busy':''}
+ else{txt=busy?'กำลังบันทึก…':'บันทึกในเครื่องแล้ว'+(LS.at?' '+t(LS.at):'')+(WF.dir&&WF.ok?' · ลงโฟลเดอร์งานด้วย':'');cls=busy?'busy':''}
  el.className='saved '+cls;el.querySelector('.st').textContent=txt;if(cls.includes('act')){el.dataset.act='fileGrant';el.tabIndex=0;el.setAttribute('role','button')}else{delete el.dataset.act;el.removeAttribute('tabindex');el.setAttribute('role','status')}
  const dirty=n&&st&&st.dirty&&FH.has(n.id);document.title=(dirty?'• ':'')+(n?(n.fileName||n.title)+' — ':'')+'Novelist Workshop'}
 function showSaveError(msg,retry,kind){let b=$('#saveErr');if(!b){b=document.createElement('div');b.id='saveErr';b.setAttribute('role','alert');document.body.appendChild(b)}b.dataset.kind=kind||'';
@@ -2452,11 +2564,12 @@ function playBook(o){
  if(P.anim&&P.launch&&TAB.primary&&!skipIntro)playLaunch();
  db=await loadDb();
  document.documentElement.dataset.theme=db.settings.theme||'paper';
- await initFileBackup();await loadFonts();await loadHandles();
+ await initFileBackup();await initWorkFolder();await loadFonts();await loadHandles();
  if(!db.settings.guide&&TAB.primary){try{await document.fonts.load('700 40px "Noto Serif Thai"')}catch(e){}db.novels.push(guideNovel());db.settings.guide=GUIDE_VER}
  try{if(navigator.storage&&navigator.storage.persist){ST.persisted=await navigator.storage.persisted()||await navigator.storage.persist()}}catch(e){}
  save();render();
  if(!TAB.primary)showElsewhere('Novelist Workshop เปิดอยู่ในอีกหน้าต่างหนึ่งแล้ว');
+ setTimeout(wfMaybeAsk,1500);
  if('launchQueue' in window)launchQueue.setConsumer(q=>{if(q.files&&q.files.length&&TAB.primary)openFromHandle(q.files[0])});
  db.novels.filter(n=>n.cover&&!okColor(n.spine)).forEach(n=>coverColor(n.cover).then(c=>{if(c){n.spine=c;save();if(!S.nid)render()}}));
  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
