@@ -44,7 +44,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .chip.warm{background:var(--warm-soft);color:var(--warm-ink);border-color:transparent}
 button.chip{cursor:pointer}
 .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.g-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.g-chips .chip{font-size:12.5px;padding:3px 11px}.g-sep{font-size:11.5px;color:var(--faint);margin:0 2px 0 6px}.g-mine{display:inline-flex;align-items:center}.g-mine .chip{border-top-right-radius:0;border-bottom-right-radius:0}.g-x{border:1px solid var(--line2);border-left:0;background:var(--surface2);color:var(--muted);border-radius:0 999px 999px 0;height:100%;min-height:25px;padding:0 7px;cursor:pointer;font:inherit;font-size:13px}.g-x:hover{color:#B5534A}.grid2.g3{grid-template-columns:repeat(3,1fr)}@media(max-width:640px){.grid2.g3{grid-template-columns:1fr}}
+.g-wrap{position:relative}.g-wrap .in{padding-right:40px;cursor:pointer}.g-tg{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;background:none;color:var(--muted);border-radius:8px;cursor:pointer;display:grid;place-items:center;transition:transform .15s}.g-tg:hover{background:var(--surface2)}.g-tg.on svg{transform:rotate(180deg)}.g-dd{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 10px 26px rgba(0,0,0,.12);padding:6px;max-height:240px;overflow:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:2px}.g-dd.hidden{display:none}.g-opt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:14px;color:var(--text);padding:7px 10px;border-radius:8px;cursor:pointer}.g-opt:hover,.g-opt:focus-visible{background:var(--surface2);outline:none}.g-opt.on{color:var(--accent-2,var(--accent));font-weight:600}.g-ck{width:16px;color:var(--accent);flex:none}.g-sep{grid-column:1/-1;font-size:11.5px;color:var(--faint);padding:8px 10px 2px;border-top:1px solid var(--line2);margin-top:4px}.g-mine{display:flex;align-items:center}.g-x{border:0;background:none;color:var(--faint);padding:4px 8px;border-radius:6px;cursor:pointer;font:inherit;font-size:15px}.g-x:hover{color:#B5534A;background:var(--surface2)}.grid2.g3{grid-template-columns:repeat(3,1fr)}@media(max-width:640px){.grid2.g3{grid-template-columns:1fr}}
 .field{display:flex;flex-direction:column;gap:6px}
 .field>label,.lbl{font-size:12px;font-weight:500;letter-spacing:.02em;color:var(--muted)}
 .in,textarea.in,select.in{width:100%;background:var(--paper);border:1px solid var(--line2);border-radius:var(--r-sm);padding:9px 12px;outline:none;transition:border .15s,box-shadow .15s}
@@ -629,7 +629,7 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 <input type="file" id="imgIn" accept="image/*" class="hidden">
 <script>
 'use strict';
-const APP_NAME='Novelist Workshop';const APP_VERSION='1.10.2';
+const APP_NAME='Novelist Workshop';const APP_VERSION='1.10.3';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1874,15 +1874,15 @@ const GENRE_BASE=['แฟนตาซี','โรแมนซ์','สืบส�
 const splitGenres=v=>String(v||'').split(/\s*[·,，/|]\s*/).map(x=>x.trim()).filter(Boolean);
 function genreList(){const mine=(db.settings.genres||[]).filter(g=>!GENRE_BASE.includes(g));return {base:GENRE_BASE,mine}}
 function rememberGenres(v){const L=db.settings.genres=Array.isArray(db.settings.genres)?db.settings.genres:[];let k=0;for(const g of splitGenres(v)){if(g.length>40||GENRE_BASE.includes(g)||L.includes(g))continue;L.push(g);k++}return k}
-function genreChipsHtml(cur){const on=new Set(splitGenres(cur)),{base,mine}=genreList();const b=g=>`<button type="button" class="chip ${on.has(g)?'on':''}" data-g="${esc(g)}" aria-pressed="${on.has(g)}">${esc(g)}</button>`;
- return base.map(b).join('')+(mine.length?`<span class="g-sep">ที่คุณเพิ่มเอง</span>`+mine.map(g=>`<span class="g-mine">${b(g)}<button type="button" class="g-x" data-gx="${esc(g)}" title="ลบ “${esc(g)}” ออกจากตัวเลือก" aria-label="ลบ ${esc(g)} ออกจากตัวเลือก">×</button></span>`).join(''):'')}
+function genreChipsHtml(cur){const on=new Set(splitGenres(cur)),{base,mine}=genreList();const b=g=>`<button type="button" class="g-opt ${on.has(g)?'on':''}" role="option" data-g="${esc(g)}" aria-selected="${on.has(g)}"><span class="g-ck">${on.has(g)?'✓':''}</span>${esc(g)}</button>`;
+ return base.map(b).join('')+(mine.length?`<div class="g-sep">ที่คุณเพิ่มเอง</div>`+mine.map(g=>`<div class="g-mine">${b(g)}<button type="button" class="g-x" data-gx="${esc(g)}" title="ลบ “${esc(g)}” ออกจากตัวเลือก" aria-label="ลบ ${esc(g)} ออกจากตัวเลือก">×</button></div>`).join(''):'')}
 function novelModal(n){const isNew=!n;n=n||{title:'',genre:'',synopsis:'',color:COLORS[Math.floor(Math.random()*COLORS.length)],goal:1000,cover:'',target:{words:0,date:''}};let col=n.color,cover=n.cover||'';
  const prev=()=>cover?`<img src="${cover}" alt="">`:ic('image',22);
  modal(`${mHead(isNew?'นิยายเรื่องใหม่':'ตั้งค่านิยาย')}
  <div class="field"><label for="mT">ชื่อเรื่อง</label><input class="in" id="mT" value="${esc(n.title)}" placeholder="ชื่อนิยายของคุณ"></div>
- <div class="field"><label for="mG">แนวเรื่อง <span class="muted" style="font-weight:400">— คลิกเลือกได้หลายแนว หรือพิมพ์แนวใหม่เอง (คั่นด้วย ·)</span></label><input class="in" id="mG" value="${esc(n.genre)}" placeholder="แฟนตาซี · โรแมนซ์ · หรือพิมพ์แนวของคุณเอง" list="genres" autocomplete="off"><div class="g-chips" id="mGc">${genreChipsHtml(n.genre)}</div></div>
+ <div class="field"><label for="mG">แนวเรื่อง</label><div class="g-wrap"><input class="in" id="mG" value="${esc(n.genre)}" placeholder="เลือกจากรายการ หรือพิมพ์แนวของคุณเอง" autocomplete="off" aria-haspopup="listbox" aria-expanded="false"><button type="button" class="g-tg" id="mGt" aria-label="เปิดรายการแนวเรื่อง" title="เลือกแนวเรื่อง"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div class="g-dd hidden" id="mGc" role="listbox" aria-multiselectable="true">${genreChipsHtml(n.genre)}</div></div>
  <div class="grid2 g3"><div class="field"><label for="mGoal">เป้าหมายคำต่อวัน</label><input class="in" id="mGoal" type="number" min="0" step="100" value="${n.goal||0}"></div><div class="field"><label for="mTW">เป้าหมายคำทั้งเรื่อง</label><input class="in" id="mTW" type="number" min="0" step="1000" value="${n.target.words||''}" placeholder="เช่น 80000"></div><div class="field"><label for="mTD">กำหนดเสร็จ</label><input class="in" id="mTD" type="date" value="${esc(n.target.date)}"></div></div>
- <datalist id="genres">${[...genreList().base,...genreList().mine].map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
+ 
  <div class="field"><label for="mS">เรื่องย่อสั้น ๆ</label><textarea class="in" id="mS" placeholder="เรื่องราวเกี่ยวกับอะไร…">${esc(n.synopsis)}</textarea></div>
  <div class="field"><label>รูปปก</label><div class="imgpick"><div class="prev" id="mCov">${prev()}</div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" id="mCovTpl">${ic('book',14)} ปกสำเร็จรูป</button><button class="btn sm" id="mCovUp">${ic('image',14)} อัปโหลดรูป</button></span><button class="btn sm danger ${cover?'':'hidden'}" id="mCovX">ลบรูปปก</button><span class="muted" style="font-size:12px">แนะนำแนวตั้ง 2:3 · ใช้ในคลังนิยายและไฟล์ EPUB</span></div></div></div>
  <div class="field"><label>สีประจำเรื่อง</label><div class="colors" id="mC">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===col?'on':''}" title="เลือกสีนี้"></button>`).join('')}</div></div>
@@ -1892,9 +1892,13 @@ function novelModal(n){const isNew=!n;n=n||{title:'',genre:'',synopsis:'',color:
   o.genre=splitGenres(o.genre).join(' · ');const ng=rememberGenres(o.genre);
   const tg=isNew?blankNovel(o):Object.assign(n,o);if(isNew){db.novels.push(tg);S.nid=tg.id;S.sec='overview'}else touch(tg);if(!tg.cover)tg.spine='';save();render();if(ng)toast(`เพิ่มแนวเรื่องใหม่ ${ng} แนวในตัวเลือกแล้ว`);
   if(tg.cover)coverColor(tg.cover).then(c=>{if(c&&c!==tg.spine){tg.spine=c;save();if(!S.nid)render()}})},
- bg=>{const gIn=$('#mG',bg),gBox=$('#mGc',bg),gSync=()=>{gBox.innerHTML=genreChipsHtml(gIn.value)};gIn.addEventListener('input',gSync);
+ bg=>{const gIn=$('#mG',bg),gBox=$('#mGc',bg),gTg=$('#mGt',bg),gSync=()=>{gBox.innerHTML=genreChipsHtml(gIn.value)};gIn.addEventListener('input',gSync);
+  const gOpen=o=>{gBox.classList.toggle('hidden',!o);gIn.setAttribute('aria-expanded',o);gTg.classList.toggle('on',o)};
+  gTg.addEventListener('click',()=>gOpen(gBox.classList.contains('hidden')));gIn.addEventListener('click',()=>gOpen(true));
+  gIn.addEventListener('keydown',e=>{if(e.key==='Escape'&&!gBox.classList.contains('hidden')){e.stopPropagation();gOpen(false)}if(e.key==='ArrowDown'){gOpen(true);const f=gBox.querySelector('.g-opt');if(f){e.preventDefault();f.focus()}}});
+  bg.addEventListener('mousedown',e=>{if(!e.target.closest('.g-wrap,#mGc'))gOpen(false)});
   gBox.addEventListener('click',async e=>{const x=e.target.closest('[data-gx]');if(x){const g=x.dataset.gx;if(!await askDel(`ลบ “${g}” ออกจากตัวเลือกแนวเรื่อง?`,'นิยายที่ใช้แนวนี้อยู่แล้วไม่ถูกแก้ แค่ไม่แสดงเป็นตัวเลือกอีก','ลบออก'))return;db.settings.genres=(db.settings.genres||[]).filter(v=>v!==g);save();gSync();return}
-   const b=e.target.closest('[data-g]');if(!b)return;const g=b.dataset.g;let L=splitGenres(gIn.value);L=L.includes(g)?L.filter(v=>v!==g):[...L,g];gIn.value=L.join(' · ');gSync();gIn.focus()});
+   const b=e.target.closest('[data-g]');if(!b)return;const g=b.dataset.g;let L=splitGenres(gIn.value);L=L.includes(g)?L.filter(v=>v!==g):[...L,g];gIn.value=L.join(' · ');gSync();const nb=gBox.querySelector(`[data-g="${CSS.escape(g)}"]`);if(nb)nb.focus()});
   $('#mC',bg).addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;$$('#mC button',bg).forEach(x=>x.classList.toggle('on',x===b))});
   $('#mCovUp',bg).addEventListener('click',async()=>{const u=await pickImage(900);if(u){cover=u;$('#mCov',bg).innerHTML=prev();$('#mCovX',bg).classList.remove('hidden')}});
   $('#mCovTpl',bg).addEventListener('click',()=>coverPicker($('#mT',bg).value.trim()||'ชื่อเรื่อง',$('#mG',bg).value.trim(),u=>{cover=u;$('#mCov',bg).innerHTML=prev();$('#mCovX',bg).classList.remove('hidden')}));
