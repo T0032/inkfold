@@ -44,6 +44,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .chip.warm{background:var(--warm-soft);color:var(--warm-ink);border-color:transparent}
 button.chip{cursor:pointer}
 .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.g-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.g-chips .chip{font-size:12.5px;padding:3px 11px}.g-sep{font-size:11.5px;color:var(--faint);margin:0 2px 0 6px}.g-mine{display:inline-flex;align-items:center}.g-mine .chip{border-top-right-radius:0;border-bottom-right-radius:0}.g-x{border:1px solid var(--line2);border-left:0;background:var(--surface2);color:var(--muted);border-radius:0 999px 999px 0;height:100%;min-height:25px;padding:0 7px;cursor:pointer;font:inherit;font-size:13px}.g-x:hover{color:#B5534A}.grid2.g3{grid-template-columns:repeat(3,1fr)}@media(max-width:640px){.grid2.g3{grid-template-columns:1fr}}
 .field{display:flex;flex-direction:column;gap:6px}
 .field>label,.lbl{font-size:12px;font-weight:500;letter-spacing:.02em;color:var(--muted)}
 .in,textarea.in,select.in{width:100%;background:var(--paper);border:1px solid var(--line2);border-radius:var(--r-sm);padding:9px 12px;outline:none;transition:border .15s,box-shadow .15s}
@@ -628,7 +629,7 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 <input type="file" id="imgIn" accept="image/*" class="hidden">
 <script>
 'use strict';
-const APP_NAME='Novelist Workshop';const APP_VERSION='1.10.0';
+const APP_NAME='Novelist Workshop';const APP_VERSION='1.10.1';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1048,7 +1049,9 @@ function guideNovel(){
  try{const cv=(typeof COVERS!=='undefined')&&(COVERS.find(x=>x.id==='fantasy')||COVERS[0]);if(cv)n.cover=drawCover(cv,'ดาบแห่งสายลม','คู่มือ Novelist Workshop')||''}catch(e){}
  return n;
 }
-const SAMPLE_VER=1;
+const SAMPLE_VER=2;
+const SAMPLE_PORTRAITS={'โธมัส เอลวูด':'thomas','อาร์เธอร์ เอลวูด':'arthur','เอเลนอร์ แฟร์ลีย์':'eleanor','โอลลี่':'ollie'};
+async function samplePortraits(n){for(const c of n.characters){const k=SAMPLE_PORTRAITS[c.name];if(!k||c.img)continue;const u=await sampleImg(`sample/portrait-${k}.jpg`);if(u&&okImg(u)){c.img=u;c.gallery=[u,...(c.gallery||[])]}}}
 /* 1.10.0: เล่มตัวอย่าง "ร้านหนังสือข้างทางรถไฟ" — ติดมากับโปรแกรมเหมือนเล่มคู่มือ ใช้ทุกระบบ ภาพประกอบอยู่ในโฟลเดอร์ sample/ (สาธารณสมบัติ) */
 async function sampleImg(u){try{const r=await fetch(u);if(!r.ok)return '';const b=await r.blob();return await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result||''));fr.onerror=()=>res('');fr.readAsDataURL(b)})}catch(e){return ''}}
 async function sampleNovel(){
@@ -1087,7 +1090,7 @@ async function sampleNovel(){
  const c5=C({name:'มาร์มาเลด',role:'สัตว์เลี้ยง',age:'ประมาณ 6 ปี',tags:'แมว, เจ้าของร้านตัวจริง',folder:fCast.id,color:'#E0A15A',
   personality:'เฉยเมย มั่นใจ รู้เวลาหกโมงเย็นแม่นกว่านาฬิกา',appearance:'แมวสีส้มตัวใหญ่ ปลอกคอหนังมีแผ่นทองเหลืองสลักชื่อ',
   want:'จานนมตอนหกโมงเย็น',fear:'ประตูร้านที่ปิดไม่เปิดอีก',backstory:'อาร์เธอร์ตั้งชื่อตามแยมส้มที่ชอบทาขนมปังทุกเช้า'});
- n.characters=[c1,c2,c3,c4,c5];
+ n.characters=[c1,c2,c3,c4,c5];await samplePortraits(n);
  const L=(o)=>Object.assign({id:uid(),name:'',type:'',region:'',tags:'',atmosphere:'',description:'',notes:'',folder:fPl.id},o);
  const l1=L({name:'ร้านหนังสือเอลวูด',type:'ร้านหนังสือ',region:'ซุ้มโค้งที่ 14 ใต้ทางรถไฟ ถนนทูลีย์',tags:'ฉากหลัก',atmosphere:'มืด เย็น กลิ่นกระดาษเก่ากับขี้ผึ้งเทียน รถไฟวิ่งผ่านเหนือเพดานโค้งทุกไม่กี่นาทีจนถ้วยชาสั่น',
   description:'ร้านในซุ้มอิฐใต้สะพานรถไฟ ชั้นหนังสือสูงจรดเพดานโค้ง บันไดเลื่อน เก้าอี้นวมของปู่ข้างเตาเหล็ก เก้าอี้ตัวเล็กของหลาน เคาน์เตอร์ไม้กับตาชั่งทองเหลือง',notes:'ภาพประกอบ: Gustave Doré, “Over London–by Rail” (1872) สาธารณสมบัติ'});
@@ -1860,22 +1863,32 @@ const mHead=t=>`<div class="modal-h"><h3>${t}</h3><button class="icon-btn" data-
 function askChoice(title,msg,btns){return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};
  modal(`${mHead(title)}<p style="margin:0">${msg}</p><div class="modal-f"><span class="grow"></span>${btns.map((b,i)=>`<button class="btn ${b.primary?'primary':''}" data-choice="${i}">${b.label}</button>`).join('')}</div>`,null,
  bg=>bg.addEventListener('click',e=>{const b=e.target.closest('[data-choice]');if(b){fin(btns[+b.dataset.choice].v);closeModal()}}),{onClose:()=>fin(btns[btns.length-1].v)})})}
+const GENRE_BASE=['แฟนตาซี','โรแมนซ์','สืบสวน','ไซไฟ','สยองขวัญ','ดราม่า','กำลังภายใน','ชีวิตประจำวัน','วาย','ย้อนยุค','ผจญภัย','ตลก','แอ็กชัน','ระทึกขวัญ','วรรณกรรมเยาวชน'];
+const splitGenres=v=>String(v||'').split(/\s*[·,，/|]\s*/).map(x=>x.trim()).filter(Boolean);
+function genreList(){const mine=(db.settings.genres||[]).filter(g=>!GENRE_BASE.includes(g));return {base:GENRE_BASE,mine}}
+function rememberGenres(v){const L=db.settings.genres=Array.isArray(db.settings.genres)?db.settings.genres:[];let k=0;for(const g of splitGenres(v)){if(g.length>40||GENRE_BASE.includes(g)||L.includes(g))continue;L.push(g);k++}return k}
+function genreChipsHtml(cur){const on=new Set(splitGenres(cur)),{base,mine}=genreList();const b=g=>`<button type="button" class="chip ${on.has(g)?'on':''}" data-g="${esc(g)}" aria-pressed="${on.has(g)}">${esc(g)}</button>`;
+ return base.map(b).join('')+(mine.length?`<span class="g-sep">ที่คุณเพิ่มเอง</span>`+mine.map(g=>`<span class="g-mine">${b(g)}<button type="button" class="g-x" data-gx="${esc(g)}" title="ลบ “${esc(g)}” ออกจากตัวเลือก" aria-label="ลบ ${esc(g)} ออกจากตัวเลือก">×</button></span>`).join(''):'')}
 function novelModal(n){const isNew=!n;n=n||{title:'',genre:'',synopsis:'',color:COLORS[Math.floor(Math.random()*COLORS.length)],goal:1000,cover:'',target:{words:0,date:''}};let col=n.color,cover=n.cover||'';
  const prev=()=>cover?`<img src="${cover}" alt="">`:ic('image',22);
  modal(`${mHead(isNew?'นิยายเรื่องใหม่':'ตั้งค่านิยาย')}
  <div class="field"><label for="mT">ชื่อเรื่อง</label><input class="in" id="mT" value="${esc(n.title)}" placeholder="ชื่อนิยายของคุณ"></div>
- <div class="grid2"><div class="field"><label for="mG">แนวเรื่อง</label><input class="in" id="mG" value="${esc(n.genre)}" placeholder="แฟนตาซี โรแมนซ์ สืบสวน…" list="genres"></div><div class="field"><label for="mGoal">เป้าหมายคำต่อวัน</label><input class="in" id="mGoal" type="number" min="0" step="100" value="${n.goal||0}"></div></div>
- <div class="grid2"><div class="field"><label for="mTW">เป้าหมายคำทั้งเรื่อง</label><input class="in" id="mTW" type="number" min="0" step="1000" value="${n.target.words||''}" placeholder="เช่น 80000"></div><div class="field"><label for="mTD">กำหนดเสร็จ</label><input class="in" id="mTD" type="date" value="${esc(n.target.date)}"></div></div>
- <datalist id="genres">${['แฟนตาซี','โรแมนซ์','สืบสวน','ไซไฟ','สยองขวัญ','ดราม่า','กำลังภายใน','ชีวิตประจำวัน','วาย'].map(g=>`<option value="${g}">`).join('')}</datalist>
+ <div class="field"><label for="mG">แนวเรื่อง <span class="muted" style="font-weight:400">— คลิกเลือกได้หลายแนว หรือพิมพ์แนวใหม่เอง (คั่นด้วย ·)</span></label><input class="in" id="mG" value="${esc(n.genre)}" placeholder="แฟนตาซี · โรแมนซ์ · หรือพิมพ์แนวของคุณเอง" list="genres" autocomplete="off"><div class="g-chips" id="mGc">${genreChipsHtml(n.genre)}</div></div>
+ <div class="grid2 g3"><div class="field"><label for="mGoal">เป้าหมายคำต่อวัน</label><input class="in" id="mGoal" type="number" min="0" step="100" value="${n.goal||0}"></div><div class="field"><label for="mTW">เป้าหมายคำทั้งเรื่อง</label><input class="in" id="mTW" type="number" min="0" step="1000" value="${n.target.words||''}" placeholder="เช่น 80000"></div><div class="field"><label for="mTD">กำหนดเสร็จ</label><input class="in" id="mTD" type="date" value="${esc(n.target.date)}"></div></div>
+ <datalist id="genres">${[...genreList().base,...genreList().mine].map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
  <div class="field"><label for="mS">เรื่องย่อสั้น ๆ</label><textarea class="in" id="mS" placeholder="เรื่องราวเกี่ยวกับอะไร…">${esc(n.synopsis)}</textarea></div>
  <div class="field"><label>รูปปก</label><div class="imgpick"><div class="prev" id="mCov">${prev()}</div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" id="mCovTpl">${ic('book',14)} ปกสำเร็จรูป</button><button class="btn sm" id="mCovUp">${ic('image',14)} อัปโหลดรูป</button></span><button class="btn sm danger ${cover?'':'hidden'}" id="mCovX">ลบรูปปก</button><span class="muted" style="font-size:12px">แนะนำแนวตั้ง 2:3 · ใช้ในคลังนิยายและไฟล์ EPUB</span></div></div></div>
  <div class="field"><label>สีประจำเรื่อง</label><div class="colors" id="mC">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===col?'on':''}" title="เลือกสีนี้"></button>`).join('')}</div></div>
  <div class="modal-f">${isNew?'':`<button class="btn danger" id="mDel">${ic('trash',15)} ย้ายไปถังขยะ</button>`}<span class="grow"></span><button class="btn" data-m="close">ยกเลิก</button><button class="btn primary" data-m="save">${isNew?'สร้างนิยาย':'บันทึก'}</button></div>`,
  bg=>{const t=$('#mT',bg).value.trim();if(!t){$('#mT',bg).focus();return false}
   const o={title:t,genre:$('#mG',bg).value.trim(),synopsis:$('#mS',bg).value.trim(),color:col,cover,goal:+$('#mGoal',bg).value||0,target:{words:+$('#mTW',bg).value||0,date:$('#mTD',bg).value||''}};
-  const tg=isNew?blankNovel(o):Object.assign(n,o);if(isNew){db.novels.push(tg);S.nid=tg.id;S.sec='overview'}else touch(tg);if(!tg.cover)tg.spine='';save();render();
+  o.genre=splitGenres(o.genre).join(' · ');const ng=rememberGenres(o.genre);
+  const tg=isNew?blankNovel(o):Object.assign(n,o);if(isNew){db.novels.push(tg);S.nid=tg.id;S.sec='overview'}else touch(tg);if(!tg.cover)tg.spine='';save();render();if(ng)toast(`เพิ่มแนวเรื่องใหม่ ${ng} แนวในตัวเลือกแล้ว`);
   if(tg.cover)coverColor(tg.cover).then(c=>{if(c&&c!==tg.spine){tg.spine=c;save();if(!S.nid)render()}})},
- bg=>{$('#mC',bg).addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;$$('#mC button',bg).forEach(x=>x.classList.toggle('on',x===b))});
+ bg=>{const gIn=$('#mG',bg),gBox=$('#mGc',bg),gSync=()=>{gBox.innerHTML=genreChipsHtml(gIn.value)};gIn.addEventListener('input',gSync);
+  gBox.addEventListener('click',async e=>{const x=e.target.closest('[data-gx]');if(x){const g=x.dataset.gx;if(!await askDel(`ลบ “${g}” ออกจากตัวเลือกแนวเรื่อง?`,'นิยายที่ใช้แนวนี้อยู่แล้วไม่ถูกแก้ แค่ไม่แสดงเป็นตัวเลือกอีก','ลบออก'))return;db.settings.genres=(db.settings.genres||[]).filter(v=>v!==g);save();gSync();return}
+   const b=e.target.closest('[data-g]');if(!b)return;const g=b.dataset.g;let L=splitGenres(gIn.value);L=L.includes(g)?L.filter(v=>v!==g):[...L,g];gIn.value=L.join(' · ');gSync();gIn.focus()});
+  $('#mC',bg).addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;$$('#mC button',bg).forEach(x=>x.classList.toggle('on',x===b))});
   $('#mCovUp',bg).addEventListener('click',async()=>{const u=await pickImage(900);if(u){cover=u;$('#mCov',bg).innerHTML=prev();$('#mCovX',bg).classList.remove('hidden')}});
   $('#mCovTpl',bg).addEventListener('click',()=>coverPicker($('#mT',bg).value.trim()||'ชื่อเรื่อง',$('#mG',bg).value.trim(),u=>{cover=u;$('#mCov',bg).innerHTML=prev();$('#mCovX',bg).classList.remove('hidden')}));
   $('#mCovX',bg).addEventListener('click',()=>askDel('ลบรูปปก?','รูปปกจะถูกนำออกเมื่อกด “บันทึก”','ลบรูปปก').then(ok=>{if(!ok)return;cover='';$('#mCov',bg).innerHTML=prev();$('#mCovX',bg).classList.add('hidden')}));
@@ -2686,6 +2699,7 @@ function playBook(o){
  await initFileBackup();await initWorkFolder();await loadFonts();await loadHandles();
  if(!db.settings.guide&&TAB.primary){try{await document.fonts.load('700 40px "Noto Serif Thai"')}catch(e){}db.novels.push(guideNovel());db.settings.guide=GUIDE_VER}
  if(!db.settings.sample&&TAB.primary){try{db.novels.push(await sampleNovel());db.settings.sample=SAMPLE_VER}catch(e){}}
+ else if(db.settings.sample<2&&TAB.primary){try{const sn=sampleIn();if(sn)await samplePortraits(sn);db.settings.sample=SAMPLE_VER}catch(e){}}
  try{if(navigator.storage&&navigator.storage.persist){ST.persisted=await navigator.storage.persisted()||await navigator.storage.persist()}}catch(e){}
  save();render();
  if(!TAB.primary)showElsewhere('Novelist Workshop เปิดอยู่ในอีกหน้าต่างหนึ่งแล้ว');
