@@ -1,8 +1,8 @@
 // Novelist Workshop (NW) — service worker: makes the app work offline after the first visit.
 // When you publish a new version, change VERSION so browsers pick up the update.
-const VERSION = 'inkfold-v1.9.0';
+const VERSION = 'inkfold-v1.10.0';
 const FONTS = 'inkfold-fonts';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './dict/th_TH.dic'];
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './dict/th_TH.dic', './sample/map-london-1872.jpg', './sample/dore-over-london-by-rail-1872.jpg'];
 // 1.7.0: fonts used by the app and by PDF export are cached at install time, so every feature works offline after the first visit
 const FONT_CSS = [
   'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Noto+Serif+Thai:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&display=swap',
